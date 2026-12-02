@@ -1,0 +1,45 @@
+{
+  "config_version": "1.0",
+  "alpha_version": "1.0",
+  "dataset_version": "1.1",
+  "model": {
+    "name": "tfidf + impact-rule + cause-lr",
+    "prompt_template": null,
+    "context_sources": [
+      "catalogue:train (demo_allowed, synthetic)",
+      "taxonomy:impact_severity",
+      "manifest:docs/lab6/features_manifest.json"
+    ],
+    "note": "поисковый трек: генеративной модели и шаблона запроса нет"
+  },
+  "paths": {
+    "train_csv": "data/processed/incidents_train_v1.1.csv",
+    "manifest": "docs/lab6/features_manifest.json",
+    "index_artefact": "models/alpha/alpha_index.joblib",
+    "labels_artefact": "models/alpha/alpha_labels.joblib",
+    "feedback_log": "data/feedback/feedback.jsonl",
+    "build_report": "docs/lab11/results/build_report.json",
+    "report_dir": "docs/lab11/results"
+  },
+  "limits": {
+    "top_k": 3,
+    "max_query_chars": 4000,
+    "min_query_words": 5,
+    "max_body_bytes": 65536,
+    "max_excerpt_chars": 140,
+    "max_title_chars": 300
+  },
+  "review": {
+    "service_support_threshold": 0.5
+  },
+  "feedback": {
+    "memo_size": 1000
+  },
+  "server": {
+    "host": "127.0.0.1",
+    "port": 8000
+  },
+  "secrets": {
+    "note": "секретов нет: внешних сервисов и ключей модуль не использует"
+  }
+}

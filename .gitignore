@@ -17,6 +17,8 @@ data/interim/*
 !data/interim/.gitkeep
 data/processed/*
 !data/processed/.gitkeep
+data/feedback/*
+!data/feedback/.gitkeep
 
 # Model artifacts
 models/*

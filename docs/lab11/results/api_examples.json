@@ -1,0 +1,725 @@
+{
+  "alpha_version": "1.0",
+  "config_version": "1.0",
+  "config_sha256": "34b4a7a548a69f9330674774acef4f6e65d75a25028320d68fd8c7994184dd33",
+  "build_id": "82a000d2ae5da7daecf764d4f3b46a8a",
+  "model_versions": {
+    "alpha": "1.0",
+    "vectorizer": "1.0",
+    "cause_classifier": "1.0",
+    "severity_classifier": "1.0",
+    "impact_table": "1.1",
+    "dataset": "1.1",
+    "prompt_template": null,
+    "config": "1.0"
+  },
+  "cases": [
+    {
+      "case": "normal",
+      "why": "Обычный сценарий: в тексте есть фраза последствия из таблицы",
+      "request": {
+        "method": "POST",
+        "path": "/predict",
+        "payload": {
+          "title": "Не открывается карточка клиента в BSS",
+          "description": "После обновления интеграции BSS с CRM карточка клиента не открывается, операторы не могут оформить заказ на подключение тарифа, API заказов отвечает ошибкой.",
+          "monitoring_source": "Prometheus",
+          "region": "Краснодар"
+        },
+        "raw_bytes": null,
+        "raw_sha256": null,
+        "content_type": null
+      },
+      "http_status": 200,
+      "response": {
+        "request_id": "c87a4bbd60944860b35478609e9302f6",
+        "input": {
+          "char_len": 195,
+          "token_count": 28,
+          "title_used": true,
+          "monitoring_source": "Prometheus",
+          "region": "Краснодар"
+        },
+        "catalogue_policy": "demo_allowed_only",
+        "model_versions": {
+          "alpha": "1.0",
+          "vectorizer": "1.0",
+          "cause_classifier": "1.0",
+          "severity_classifier": "1.0",
+          "impact_table": "1.1",
+          "dataset": "1.1",
+          "prompt_template": null,
+          "config": "1.0"
+        },
+        "human_decision_required": true,
+        "disclaimer": "score — косинусное сходство TF-IDF, а не вероятность правильной метки и не подтверждение прав на текст; метка носит рекомендательный характер, решение принимает инженер",
+        "status": "ok",
+        "severity": {
+          "label": "P2",
+          "basis": "impact_phrase",
+          "confidence": null,
+          "requires_review": false
+        },
+        "service": {
+          "label": "bss",
+          "support": 1.0,
+          "requires_review": false
+        },
+        "root_cause": {
+          "label": "capacity",
+          "confidence": 0.834337,
+          "requires_review": true
+        },
+        "similar_incidents": [
+          {
+            "incident_id": "I005556",
+            "score": 0.212758,
+            "service": "bss",
+            "root_cause": "capacity",
+            "severity": "P3",
+            "created_at": "2026-08-14T08:30",
+            "excerpt": "API заказов не держит нагрузку; thread_pool_busy_pct 100 %. Часть заявок пришлось оформить вручную. CI-339913, узел host-krd014."
+          },
+          {
+            "incident_id": "I005665",
+            "score": 0.212758,
+            "service": "bss",
+            "root_cause": "capacity",
+            "severity": "P3",
+            "created_at": "2026-10-19T23:07",
+            "excerpt": "API заказов не держит нагрузку; thread_pool_busy_pct 100 %. Часть заявок пришлось оформить вручную. CI-333428, узел host-khv084."
+          },
+          {
+            "incident_id": "I001370",
+            "score": 0.206088,
+            "service": "bss",
+            "root_cause": "capacity",
+            "severity": "P3",
+            "created_at": "2026-10-06T14:50",
+            "excerpt": "API заказов не держит нагрузку; order_api_p95_ms 8 770 мс. Часть заявок пришлось оформить вручную. CI-338424, узел host-kzn164."
+          }
+        ],
+        "review_reasons": [
+          "root_cause_always_review"
+        ],
+        "degraded": [],
+        "latency_ms": 18.774
+      }
+    },
+    {
+      "case": "rule_miss",
+      "why": "Фразы последствия нет: критичность берётся у классификатора и помечается",
+      "request": {
+        "method": "POST",
+        "path": "/predict",
+        "payload": {
+          "title": "Личный кабинет отвечает дольше минуты",
+          "description": "После вечернего релиза часть запросов к API заказов завершается ошибкой 504, задержка выросла до 30 секунд, дежурная смена подтвердила проблему."
+        },
+        "raw_bytes": null,
+        "raw_sha256": null,
+        "content_type": null
+      },
+      "http_status": 200,
+      "response": {
+        "request_id": "63d94f1eb5c44ee5a1b40d1fd8cba48e",
+        "input": {
+          "char_len": 182,
+          "token_count": 25,
+          "title_used": true
+        },
+        "catalogue_policy": "demo_allowed_only",
+        "model_versions": {
+          "alpha": "1.0",
+          "vectorizer": "1.0",
+          "cause_classifier": "1.0",
+          "severity_classifier": "1.0",
+          "impact_table": "1.1",
+          "dataset": "1.1",
+          "prompt_template": null,
+          "config": "1.0"
+        },
+        "human_decision_required": true,
+        "disclaimer": "score — косинусное сходство TF-IDF, а не вероятность правильной метки и не подтверждение прав на текст; метка носит рекомендательный характер, решение принимает инженер",
+        "status": "ok",
+        "severity": {
+          "label": "P3",
+          "basis": "classifier",
+          "confidence": 0.804306,
+          "requires_review": true
+        },
+        "service": {
+          "label": "database",
+          "support": 1.0,
+          "requires_review": false
+        },
+        "root_cause": {
+          "label": "capacity",
+          "confidence": 0.558134,
+          "requires_review": true
+        },
+        "similar_incidents": [
+          {
+            "incident_id": "I000162",
+            "score": 0.231941,
+            "service": "database",
+            "root_cause": "hardware",
+            "severity": "P3",
+            "created_at": "2026-09-19T02:07",
+            "excerpt": "Растёт задержка ввода-вывода на массиве; raid_degraded_disks 2 шт. Часть запросов деградировала до секунд. CI-262413, узел host-msk195."
+          },
+          {
+            "incident_id": "I002153",
+            "score": 0.231941,
+            "service": "database",
+            "root_cause": "hardware",
+            "severity": "P3",
+            "created_at": "2026-08-10T20:49",
+            "excerpt": "Растёт задержка ввода-вывода на массиве; raid_degraded_disks 2 шт. Часть запросов деградировала до секунд. CI-262523, узел host-nsk090."
+          },
+          {
+            "incident_id": "I002536",
+            "score": 0.231941,
+            "service": "database",
+            "root_cause": "hardware",
+            "severity": "P3",
+            "created_at": "2026-09-14T02:59",
+            "excerpt": "Растёт задержка ввода-вывода на массиве; raid_degraded_disks 2 шт. Часть запросов деградировала до секунд. CI-266068, узел host-msk052."
+          }
+        ],
+        "review_reasons": [
+          "severity_from_classifier",
+          "root_cause_always_review"
+        ],
+        "degraded": [],
+        "latency_ms": 2.353
+      }
+    },
+    {
+      "case": "english_phrase",
+      "why": "Английская фраза последствия находится в той же таблице",
+      "request": {
+        "method": "POST",
+        "path": "/predict",
+        "payload": {
+          "title": "BSS order flow is down",
+          "description": "In BSS operators cannot place orders for a new tariff; the client card does not open and part of the requests are processed manually."
+        },
+        "raw_bytes": null,
+        "raw_sha256": null,
+        "content_type": null
+      },
+      "http_status": 200,
+      "response": {
+        "request_id": "d8f82272816742b29afdd02e1495eff0",
+        "input": {
+          "char_len": 156,
+          "token_count": 29,
+          "title_used": true
+        },
+        "catalogue_policy": "demo_allowed_only",
+        "model_versions": {
+          "alpha": "1.0",
+          "vectorizer": "1.0",
+          "cause_classifier": "1.0",
+          "severity_classifier": "1.0",
+          "impact_table": "1.1",
+          "dataset": "1.1",
+          "prompt_template": null,
+          "config": "1.0"
+        },
+        "human_decision_required": true,
+        "disclaimer": "score — косинусное сходство TF-IDF, а не вероятность правильной метки и не подтверждение прав на текст; метка носит рекомендательный характер, решение принимает инженер",
+        "status": "ok",
+        "severity": {
+          "label": "P2",
+          "basis": "impact_phrase",
+          "confidence": null,
+          "requires_review": false
+        },
+        "service": {
+          "label": "transport",
+          "support": 1.0,
+          "requires_review": false
+        },
+        "root_cause": {
+          "label": "capacity",
+          "confidence": 0.599696,
+          "requires_review": true
+        },
+        "similar_incidents": [
+          {
+            "incident_id": "I002713",
+            "score": 0.301642,
+            "service": "transport",
+            "root_cause": "capacity",
+            "severity": "P2",
+            "created_at": "2026-11-17T12:06",
+            "excerpt": "FIB table has reached its limit on the aggregation switch. prefix_count is 3 541 016 against threshold 2 400 000. New prefixes are rejected "
+          },
+          {
+            "incident_id": "I002730",
+            "score": 0.301642,
+            "service": "transport",
+            "root_cause": "capacity",
+            "severity": "P2",
+            "created_at": "2026-10-04T19:12",
+            "excerpt": "FIB table has reached its limit on the aggregation switch. prefix_count is 3 402 443 against threshold 2 400 000. New prefixes are rejected "
+          },
+          {
+            "incident_id": "I002998",
+            "score": 0.301642,
+            "service": "transport",
+            "root_cause": "capacity",
+            "severity": "P2",
+            "created_at": "2026-11-19T07:15",
+            "excerpt": "FIB table has reached its limit on the aggregation switch. prefix_count is 3 548 623 against threshold 2 400 000. New prefixes are rejected "
+          }
+        ],
+        "review_reasons": [
+          "root_cause_always_review"
+        ],
+        "degraded": [],
+        "latency_ms": 1.746
+      }
+    },
+    {
+      "case": "unknown_language",
+      "why": "Неизвестный язык: ни одного слова в словаре train",
+      "request": {
+        "method": "POST",
+        "path": "/predict",
+        "payload": {
+          "description": "Şebeke düğümü arıza veriyor, hizmetler kullanılamıyor, ekip bilgilendirildi ve yedek hat devreye alınıyor."
+        },
+        "raw_bytes": null,
+        "raw_sha256": null,
+        "content_type": null
+      },
+      "http_status": 200,
+      "response": {
+        "request_id": "e2e7a2b290db43d7bac2f53fd632cce8",
+        "input": {
+          "char_len": 106,
+          "token_count": 13,
+          "title_used": false
+        },
+        "catalogue_policy": "demo_allowed_only",
+        "model_versions": {
+          "alpha": "1.0",
+          "vectorizer": "1.0",
+          "cause_classifier": "1.0",
+          "severity_classifier": "1.0",
+          "impact_table": "1.1",
+          "dataset": "1.1",
+          "prompt_template": null,
+          "config": "1.0"
+        },
+        "human_decision_required": true,
+        "disclaimer": "score — косинусное сходство TF-IDF, а не вероятность правильной метки и не подтверждение прав на текст; метка носит рекомендательный характер, решение принимает инженер",
+        "status": "no_matches",
+        "severity": null,
+        "service": null,
+        "root_cause": null,
+        "similar_incidents": [],
+        "review_reasons": [
+          "no_matches"
+        ],
+        "degraded": [],
+        "latency_ms": 0.583
+      }
+    },
+    {
+      "case": "empty",
+      "why": "Пустая строка после удаления пробелов — ошибка входа, а не пустой ответ",
+      "request": {
+        "method": "POST",
+        "path": "/predict",
+        "payload": {
+          "description": "   "
+        },
+        "raw_bytes": null,
+        "raw_sha256": null,
+        "content_type": null
+      },
+      "http_status": 422,
+      "response": {
+        "status": "error",
+        "error": "description_required",
+        "message": "description не может быть пустым",
+        "request_id": "1fa3217d95eb4bfabb27fecd5d26b655"
+      }
+    },
+    {
+      "case": "too_short",
+      "why": "Меньше пяти слов: модель не на чем строить ответ",
+      "request": {
+        "method": "POST",
+        "path": "/predict",
+        "payload": {
+          "description": "сеть упала"
+        },
+        "raw_bytes": null,
+        "raw_sha256": null,
+        "content_type": null
+      },
+      "http_status": 422,
+      "response": {
+        "status": "error",
+        "error": "too_short",
+        "message": "в запросе 2 слов, нужно не меньше 5",
+        "request_id": "2264f56ca6b4490ab23746f310322f83"
+      }
+    },
+    {
+      "case": "too_long",
+      "why": "Текст больше 4 000 символов не обрезается молча",
+      "request": {
+        "method": "POST",
+        "path": "/predict",
+        "payload": {
+          "description": "сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой сбой "
+        },
+        "raw_bytes": null,
+        "raw_sha256": null,
+        "content_type": null
+      },
+      "http_status": 413,
+      "response": {
+        "status": "error",
+        "error": "too_long",
+        "message": "запрос длиннее 4000 символов; текст не обрезается",
+        "request_id": "dbafdf672b644242ba643944dc0f265b"
+      }
+    },
+    {
+      "case": "bad_type",
+      "why": "Число вместо строки — неверный тип поля",
+      "request": {
+        "method": "POST",
+        "path": "/predict",
+        "payload": {
+          "description": 42
+        },
+        "raw_bytes": null,
+        "raw_sha256": null,
+        "content_type": null
+      },
+      "http_status": 422,
+      "response": {
+        "status": "error",
+        "error": "field_must_be_string",
+        "message": "description должен быть строкой",
+        "request_id": "6068a565fa014ce38cdd1ff51e3e4cfe"
+      }
+    },
+    {
+      "case": "array_body",
+      "why": "Массив вместо объекта: контракт описывает объект",
+      "request": {
+        "method": "POST",
+        "path": "/predict",
+        "payload": [],
+        "raw_bytes": null,
+        "raw_sha256": null,
+        "content_type": null
+      },
+      "http_status": 400,
+      "response": {
+        "status": "error",
+        "error": "object_required",
+        "message": "тело должно быть JSON-объектом",
+        "request_id": "19dba7bdfd4d458fa1ff652d1e7823d6"
+      }
+    },
+    {
+      "case": "unexpected_field",
+      "why": "Лишнее поле запрещено: иначе клиент думает, что оно учитывается",
+      "request": {
+        "method": "POST",
+        "path": "/predict",
+        "payload": {
+          "description": "сеть оператора отвечает медленно на запросы регистрации",
+          "priority": 1
+        },
+        "raw_bytes": null,
+        "raw_sha256": null,
+        "content_type": null
+      },
+      "http_status": 422,
+      "response": {
+        "status": "error",
+        "error": "unexpected_field",
+        "message": "лишнее поле priority",
+        "request_id": "8cecfa17cdc748bda7553304f1decc16"
+      }
+    },
+    {
+      "case": "invalid_json",
+      "why": "Тело не разбирается как JSON",
+      "request": {
+        "method": "POST",
+        "path": "/predict",
+        "payload": null,
+        "raw_bytes": 1,
+        "raw_sha256": "021fb596db81e6d02bf3d2586ee3981fe519f275c0ac9ca76bbcf2ebb4097d96",
+        "content_type": "application/json"
+      },
+      "http_status": 400,
+      "response": {
+        "status": "error",
+        "error": "invalid_json",
+        "message": "тело не разбирается как JSON",
+        "request_id": "d5549f0279114b2ebab416bdc797b68e"
+      }
+    },
+    {
+      "case": "wrong_content_type",
+      "why": "Неверный Content-Type: тело не считается JSON",
+      "request": {
+        "method": "POST",
+        "path": "/predict",
+        "payload": null,
+        "raw_bytes": 24,
+        "raw_sha256": "e8120970dab5f461dbcc5edaae00d0a8a1a1e05bd9955d56101443ab38bb7706",
+        "content_type": "text/plain"
+      },
+      "http_status": 415,
+      "response": {
+        "status": "error",
+        "error": "unsupported_media_type",
+        "message": "нужен Content-Type: application/json",
+        "request_id": "5eec9a3d0937475894f6b6f73822d9be"
+      }
+    },
+    {
+      "case": "body_too_large",
+      "why": "Тело больше лимита отклоняется до разбора",
+      "request": {
+        "method": "POST",
+        "path": "/predict",
+        "payload": null,
+        "raw_bytes": 70000,
+        "raw_sha256": "bca09f4a757d5571c7d9f3341d4301f3c391c090826acc1a3013c6bcb7c01722",
+        "content_type": "application/json"
+      },
+      "http_status": 413,
+      "response": {
+        "status": "error",
+        "error": "body_too_large",
+        "message": "тело больше 65536 байт",
+        "request_id": "6aa7fe4e3d8e481d8f51c52198bf581e"
+      }
+    },
+    {
+      "case": "unknown_path",
+      "why": "Неизвестный путь возвращает 404, а не пустой ответ поиска",
+      "request": {
+        "method": "GET",
+        "path": "/search",
+        "payload": null,
+        "raw_bytes": null,
+        "raw_sha256": null,
+        "content_type": null
+      },
+      "http_status": 404,
+      "response": {
+        "status": "error",
+        "error": "not_found",
+        "message": "Not Found",
+        "request_id": "7db8975c58b74422a9af080d30d252d7"
+      }
+    },
+    {
+      "case": "fallback",
+      "why": "Файл меток недоступен: top-3 работает, метки пустые, статус fallback",
+      "request": {
+        "method": "POST",
+        "path": "/predict",
+        "payload": {
+          "title": "Не открывается карточка клиента в BSS",
+          "description": "После обновления интеграции BSS с CRM карточка клиента не открывается, операторы не могут оформить заказ на подключение тарифа, API заказов отвечает ошибкой.",
+          "monitoring_source": "Prometheus",
+          "region": "Краснодар"
+        },
+        "raw_bytes": null,
+        "raw_sha256": null,
+        "content_type": null
+      },
+      "http_status": 200,
+      "response": {
+        "request_id": "a881cbe06cfd46ab96bf2577f58c2514",
+        "input": {
+          "char_len": 195,
+          "token_count": 28,
+          "title_used": true,
+          "monitoring_source": "Prometheus",
+          "region": "Краснодар"
+        },
+        "catalogue_policy": "demo_allowed_only",
+        "model_versions": {
+          "alpha": "1.0",
+          "vectorizer": "1.0",
+          "cause_classifier": "1.0",
+          "severity_classifier": "1.0",
+          "impact_table": "1.1",
+          "dataset": "1.1",
+          "prompt_template": null,
+          "config": "1.0"
+        },
+        "human_decision_required": true,
+        "disclaimer": "score — косинусное сходство TF-IDF, а не вероятность правильной метки и не подтверждение прав на текст; метка носит рекомендательный характер, решение принимает инженер",
+        "status": "fallback",
+        "severity": null,
+        "service": null,
+        "root_cause": null,
+        "similar_incidents": [
+          {
+            "incident_id": "I005556",
+            "score": 0.212758,
+            "service": "bss",
+            "root_cause": "capacity",
+            "severity": "P3",
+            "created_at": "2026-08-14T08:30",
+            "excerpt": "API заказов не держит нагрузку; thread_pool_busy_pct 100 %. Часть заявок пришлось оформить вручную. CI-339913, узел host-krd014."
+          },
+          {
+            "incident_id": "I005665",
+            "score": 0.212758,
+            "service": "bss",
+            "root_cause": "capacity",
+            "severity": "P3",
+            "created_at": "2026-10-19T23:07",
+            "excerpt": "API заказов не держит нагрузку; thread_pool_busy_pct 100 %. Часть заявок пришлось оформить вручную. CI-333428, узел host-khv084."
+          },
+          {
+            "incident_id": "I001370",
+            "score": 0.206088,
+            "service": "bss",
+            "root_cause": "capacity",
+            "severity": "P3",
+            "created_at": "2026-10-06T14:50",
+            "excerpt": "API заказов не держит нагрузку; order_api_p95_ms 8 770 мс. Часть заявок пришлось оформить вручную. CI-338424, узел host-kzn164."
+          }
+        ],
+        "review_reasons": [
+          "labels_unavailable"
+        ],
+        "degraded": [
+          "labels_unavailable"
+        ],
+        "latency_ms": 2.292
+      }
+    },
+    {
+      "case": "feedback_override",
+      "why": "Журнал обратной связи: дописывание без текста запроса",
+      "request": {
+        "method": "POST",
+        "path": "/feedback",
+        "payload": {
+          "request_id": "8fcd379ea69a447984ddc5af2b1f5a02",
+          "action": "override",
+          "proposed": {
+            "severity": "P3"
+          },
+          "note": "проверено вручную"
+        }
+      },
+      "http_status": 200,
+      "response": {
+        "status": "recorded",
+        "request_id": "8fcd379ea69a447984ddc5af2b1f5a02",
+        "received_at": "2026-12-02T18:05:57Z",
+        "record": {
+          "request_id": "8fcd379ea69a447984ddc5af2b1f5a02",
+          "received_at": "2026-12-02T18:05:57Z",
+          "request_hash": "696d5baee8ce8c0a840634bc8b4e4f31d19d3ff95247dc9fd813cdfedf71aefb",
+          "prediction": {
+            "severity": "P2",
+            "service": "bss",
+            "root_cause": "capacity"
+          },
+          "decision": {
+            "action": "override",
+            "proposed": {
+              "severity": "P3"
+            },
+            "note": "проверено вручную"
+          },
+          "model_versions": {
+            "alpha": "1.0",
+            "vectorizer": "1.0",
+            "cause_classifier": "1.0",
+            "severity_classifier": "1.0",
+            "impact_table": "1.1",
+            "dataset": "1.1",
+            "prompt_template": null,
+            "config": "1.0"
+          },
+          "latency_ms": 2.237
+        }
+      }
+    },
+    {
+      "case": "feedback_unknown_id",
+      "why": "Журнал обратной связи: дописывание без текста запроса",
+      "request": {
+        "method": "POST",
+        "path": "/feedback",
+        "payload": {
+          "request_id": "00000000000000000000000000000000",
+          "action": "accept"
+        }
+      },
+      "http_status": 404,
+      "response": {
+        "status": "error",
+        "error": "unknown_request_id",
+        "message": "request_id неизвестен: ответ старше перезапуска или не выдавался этим сервисом",
+        "request_id": "07968f5903e448659b6232c0768c29de"
+      }
+    },
+    {
+      "case": "feedback_invalid_action",
+      "why": "Журнал обратной связи: дописывание без текста запроса",
+      "request": {
+        "method": "POST",
+        "path": "/feedback",
+        "payload": {
+          "request_id": "8fcd379ea69a447984ddc5af2b1f5a02",
+          "action": "approve"
+        }
+      },
+      "http_status": 422,
+      "response": {
+        "status": "error",
+        "error": "invalid_action",
+        "message": "action должна быть одной из ['accept', 'override', 'reject']",
+        "request_id": "8077621115bc49218c59ad1aec4fdff9"
+      }
+    },
+    {
+      "case": "feedback_invalid_label",
+      "why": "Журнал обратной связи: дописывание без текста запроса",
+      "request": {
+        "method": "POST",
+        "path": "/feedback",
+        "payload": {
+          "request_id": "8fcd379ea69a447984ddc5af2b1f5a02",
+          "action": "override",
+          "proposed": {
+            "service": "unknown"
+          }
+        }
+      },
+      "http_status": 422,
+      "response": {
+        "status": "error",
+        "error": "invalid_proposed",
+        "message": "service: значение вне таксономии",
+        "request_id": "d532c85307e64365847743bfe2be801e"
+      }
+    }
+  ]
+}

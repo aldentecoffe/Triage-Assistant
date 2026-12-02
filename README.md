@@ -26,7 +26,10 @@ Wine Quality. Лабораторная 4 — данные проекта: рее
 схема компонентов, ADR-01 с допущениями. Критичность ставит правило по таблице
 последствий, услугу — голосование по трём ближайшим карточкам, корневую причину —
 линейный классификатор; отчёт — [docs/lab10](docs/lab10/README.md).
-HTTP-сервис появится в следующих лабораторных.
+Лабораторная 11 — запускаемый модуль alpha: сохранённый артефакт (словарь, индекс,
+два классификатора), `POST /predict` на FastAPI, журнал обратной связи и набор из
+19 сложных случаев; [контракт](docs/lab11/contract.md) и
+[инструкция запуска](docs/lab11/README.md).
 
 ## Учебные ноутбуки
 
@@ -136,6 +139,7 @@ python src/split_dataset.py
 python src/eda_incidents.py
 python src/prepare_features.py
 python src/triage_baseline.py run
+python src/alpha_api.py build
 python -m pytest tests -q
 ```
 
@@ -147,6 +151,8 @@ python -m pytest tests -q
 по произвольному тексту: `python src/triage_baseline.py search --query "рост таймаутов Diameter"`.
 `experiment.py run` проверяет гипотезу ЛР 9 на validation, `freeze` фиксирует решение по заранее
 заданным условиям, `test` считает контроль на test и без `freeze` не запускается.
+`alpha_api.py build` собирает артефакт alpha, `predict`, `serve`, `check` и `examples`
+запускают модуль, сервер и набор случаев ЛР 11.
 
 Подробнее: [data/README.md](data/README.md).
 
@@ -169,6 +175,7 @@ python -m pytest tests -q
 .
 ├── README.md
 ├── requirements.txt
+├── config/            # параметры alpha без секретов
 ├── data/              # политика и схема данных; сырые данные не коммитятся
 ├── docs/              # проектный план и документация
 ├── notebooks/         # EDA и эксперименты
@@ -178,8 +185,6 @@ python -m pytest tests -q
 ```
 
 ## Быстрый старт
-
-Пайплайн данных и отчёты уже работают; HTTP-сервис появится в следующих лабораторных.
 
 ```bash
 python -m venv .venv
@@ -192,9 +197,15 @@ python src/prepare_features.py
 python src/triage_baseline.py run
 python src/eval_report.py run
 python src/experiment.py run
+python src/alpha_api.py build
+python src/alpha_api.py serve
 ```
 
-Полные условия, метрики и оговорки — в документации работ 7–9 ниже.
+Модуль alpha отвечает на `POST /predict` и `POST /feedback`; запрос без сервера:
+`python src/alpha_api.py predict --query "..."`. Установка, конфигурация,
+отказы и ограничения — в [docs/lab11/README.md](docs/lab11/README.md).
+
+Полные условия, метрики и оговорки — в документации работ 7–11 ниже.
 
 ## Документация
 
@@ -226,6 +237,10 @@ python src/experiment.py run
   [матрица выбора](docs/lab10/architecture_matrix.md),
   [схема компонентов и отказов](docs/lab10/architecture.md),
   [ADR-01, инструменты и допущения](docs/lab10/architecture_decision.md)
+- Лабораторная 11: [контракт alpha 1.0](docs/lab11/contract.md),
+  [установка, запуск и ограничения](docs/lab11/README.md),
+  [сложные случаи](docs/lab11/results/cases.md),
+  [примеры запросов и ответов](docs/lab11/results/examples.md)
 - Диагностика: [устойчивость результата по 14 сценариям](docs/diagnostics/scenario_cv.md) —
   leave-one-scenario-out на train и цена того, что validation оказался оптимистичной выборкой
 

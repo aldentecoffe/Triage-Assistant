@@ -1,0 +1,67 @@
+{
+  "alpha_version": "1.0",
+  "core_version": "1.0",
+  "build_id": "82a000d2ae5da7daecf764d4f3b46a8a",
+  "config_version": "1.0",
+  "config_sha256": "34b4a7a548a69f9330674774acef4f6e65d75a25028320d68fd8c7994184dd33",
+  "dataset_version": "1.1",
+  "built_at": "2026-12-02T18:02:20Z",
+  "train_rows": 3600,
+  "catalogue_rows": 3600,
+  "vocabulary_size": 3799,
+  "vocabulary_sha256": "44c848662e62332db0c179052fa1b8846e3fccb10e0da4c78dcfc601f228574e",
+  "manifest": {
+    "checked": true,
+    "path": "docs\\lab6\\features_manifest.json",
+    "expected": "44c848662e62332db0c179052fa1b8846e3fccb10e0da4c78dcfc601f228574e",
+    "actual": "44c848662e62332db0c179052fa1b8846e3fccb10e0da4c78dcfc601f228574e",
+    "match": true
+  },
+  "model_versions": {
+    "alpha": "1.0",
+    "vectorizer": "1.0",
+    "cause_classifier": "1.0",
+    "severity_classifier": "1.0",
+    "impact_table": "1.1",
+    "dataset": "1.1",
+    "prompt_template": null,
+    "config": "1.0"
+  },
+  "classes": {
+    "root_cause": [
+      "capacity",
+      "change",
+      "external_dep",
+      "hardware",
+      "network",
+      "software"
+    ],
+    "severity": [
+      "P1",
+      "P2",
+      "P3",
+      "P4"
+    ]
+  },
+  "artefacts": {
+    "index": {
+      "path": "models\\alpha\\alpha_index.joblib",
+      "bytes": 2910446,
+      "sha256": "35f45a926966bd6fb734b207b0b7f144fd2980c43cc15bad6222ec94bcf6600c"
+    },
+    "labels": {
+      "path": "models\\alpha\\alpha_labels.joblib",
+      "bytes": 306054,
+      "sha256": "aa9f82574826dbaa7d60618d394791aa853cf8fdb7f9efe39d62edf06b2f9595"
+    }
+  },
+  "limits": {
+    "top_k": 3,
+    "max_query_chars": 4000,
+    "min_query_words": 5,
+    "max_body_bytes": 65536,
+    "max_excerpt_chars": 140,
+    "max_title_chars": 300
+  },
+  "secrets": "секретов нет: внешних сервисов и ключей модуль не использует"
+}
