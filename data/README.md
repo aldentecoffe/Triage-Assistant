@@ -70,8 +70,26 @@ data/
 ├── raw/          # сырые выгрузки (не коммитятся)
 ├── interim/      # промежуточные данные и журнал очистки (не коммитятся)
 ├── processed/    # train, validation, test (не коммитятся)
+├── feedback/     # журнал решений и решений по ним (не коммитится)
 └── annotation/   # слепые листы пилота и ключ к ним (коммитятся)
 ```
+
+## Журнал обратной связи
+
+С ЛР 12 в `data/feedback/` два файла, оба только дописываются и оба не входят в
+набор:
+
+| Файл | Что хранит |
+|---|---|
+| `feedback.jsonl` | действия инженера по ответу: `accept`, `reject`, `override`, `escalate`; запись формата 2.0, текст инцидента не хранится, только его SHA-256 |
+| `review_events.jsonl` | решения ответственного по элементу очереди: `approve`, `reject`, причина, роль |
+
+Одобренные правки не меняют `processed/`. Команда `python src/hitl_check.py patch`
+пишет кандидата в версию 1.2 в `data/feedback/dataset_patch_v1.2.json` с
+`applied: false`; пример из демонстрации лежит отдельно в
+`docs/lab12/results/dataset_patch_example.json`. Пересборка набора — отдельный
+шаг. Формат полей — в
+[docs/lab12/feedback_protocol.md](../docs/lab12/feedback_protocol.md).
 
 ## Воспроизведение
 

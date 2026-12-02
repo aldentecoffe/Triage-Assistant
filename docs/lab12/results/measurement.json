@@ -1,0 +1,98 @@
+{
+  "lab": 12,
+  "generated_by": "src/hitl_check.py measure",
+  "queries": 1200,
+  "validation_file": "data/processed/incidents_validation_v1.1.csv",
+  "knowledge": {
+    "version": "1.0",
+    "contract_version": "1.1",
+    "digest": "8eb83ff5a65b3d3bd1017425789aa25c4b7cdc2364ca4187219e2284a3740c73",
+    "path": "config\\knowledge.json",
+    "built_for": {
+      "alpha_version": "1.0",
+      "dataset_version": "1.1",
+      "taxonomy_version": "1.1"
+    },
+    "counts": {
+      "sources": 6,
+      "admissibility_rules": 4,
+      "services": 7,
+      "hold_rules": 5
+    },
+    "roles": {
+      "submitters": [
+        "on_call_engineer",
+        "l2_support"
+      ],
+      "approvers": [
+        "incident_manager"
+      ]
+    }
+  },
+  "hold": {
+    "released": 1051,
+    "held": 149,
+    "rate": 0.124167,
+    "by_rule": {
+      "K-HOLD-4": 149
+    },
+    "rule_verdict": "gate",
+    "rule_threshold": 0.1,
+    "rule_text": "доля ошибок на удержанных ответах должна быть выше, чем на выпущенных, не меньше чем на 0,10; иначе удержание информационное, а не гейт"
+  },
+  "accuracy": {
+    "severity": {
+      "held_accuracy": 1.0,
+      "released_accuracy": 1.0,
+      "gap": 0.0
+    },
+    "service": {
+      "held_accuracy": 0.174497,
+      "released_accuracy": 0.346337,
+      "gap": 0.17184
+    },
+    "root_cause": {
+      "held_accuracy": 0.369128,
+      "released_accuracy": 0.369172,
+      "gap": 4.4e-05
+    }
+  },
+  "all_labels": {
+    "held_accuracy": 0.060403,
+    "released_accuracy": 0.073264,
+    "gap": 0.012861
+  },
+  "routing": {
+    "assignee": {
+      "incident_manager": 149,
+      "on_call_engineer": 1051
+    },
+    "group_known": 0.875833
+  },
+  "reasons": {
+    "root_cause_advisory": 1200,
+    "service_split_vote": 149
+  },
+  "statuses": {
+    "ok": 1200
+  },
+  "admissibility": {
+    "poisoned_card": "I999999",
+    "status": 200,
+    "body_status": "ok",
+    "visible": false,
+    "shown": [
+      "I002473",
+      "I003341"
+    ],
+    "filtered": 1,
+    "checked": 3,
+    "admitted_rules": [
+      "K-ADM-1",
+      "K-ADM-2",
+      "K-ADM-3",
+      "K-ADM-4"
+    ],
+    "verdict": "filtered"
+  }
+}

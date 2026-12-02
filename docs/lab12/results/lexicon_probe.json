@@ -1,0 +1,63 @@
+{
+  "lab": 12,
+  "why": "проверка альтернативы «подсказывать причину по словам» перед отказом от неё",
+  "queries": 1200,
+  "validation_file": "data\\processed\\incidents_validation_v1.1.csv",
+  "lexicon_version": "probe-1.0",
+  "signals": {
+    "change": 10,
+    "capacity": 12,
+    "hardware": 9,
+    "software": 9,
+    "network": 10,
+    "external_dep": 12
+  },
+  "coverage": 0.7125,
+  "hint_accuracy": 0.833918,
+  "model_accuracy": 0.369167,
+  "model_accuracy_on_fired": 0.415205,
+  "fired": 855,
+  "agreement": 0.366082,
+  "conflict": {
+    "count": 542,
+    "model_error_share": 0.830258
+  },
+  "agreement_block": {
+    "count": 313,
+    "model_error_share": 0.159744
+  },
+  "per_cause": {
+    "capacity": {
+      "gold_cards": 172,
+      "hint_fired": 158,
+      "hint_correct": 75
+    },
+    "change": {
+      "gold_cards": 342,
+      "hint_fired": 266,
+      "hint_correct": 266
+    },
+    "external_dep": {
+      "gold_cards": 171,
+      "hint_fired": 171,
+      "hint_correct": 171
+    },
+    "hardware": {
+      "gold_cards": 172,
+      "hint_fired": 67,
+      "hint_correct": 67
+    },
+    "network": {
+      "gold_cards": 0,
+      "hint_fired": 0,
+      "hint_correct": 0
+    },
+    "software": {
+      "gold_cards": 343,
+      "hint_fired": 193,
+      "hint_correct": 134
+    }
+  },
+  "verdict": "rejected",
+  "verdict_reason": "точность подсказки измеряет согласие с формулировками того же генератора; принять её за метку значило бы выдать пересказ таблиц инструкции за работу модели"
+}

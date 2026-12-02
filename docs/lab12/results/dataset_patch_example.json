@@ -1,0 +1,40 @@
+{
+  "patch_version": "1.0",
+  "target_dataset_version": "1.2",
+  "parent_dataset_version": "1.1",
+  "applied": false,
+  "generated_at": "2026-12-02T19:40:16Z",
+  "source_journal_sha256": "abec1cde2da22a72676d8f05e3292faa05b505a71ab8c368bdfb587fe7f05fe9",
+  "entries": [
+    {
+      "incident_id": "I900001",
+      "field": "root_cause",
+      "from": "capacity",
+      "to": "change",
+      "item_id": "rv_3d36a2ebee06",
+      "request_id": "ce69de75a96349bbbe2d8a91acc90bb2",
+      "approved_by": "manager_demo",
+      "approved_at": "2026-12-02T19:40:16Z",
+      "knowledge_version": "1.0"
+    }
+  ],
+  "disputed": [
+    {
+      "incident_id": "I900002",
+      "item_id": "rv_686bc1e3d000",
+      "request_id": "a44ffbcb8a1e4f4297f8143d2c3096e8",
+      "approved_by": "manager_demo",
+      "approved_at": "2026-12-02T19:40:16Z",
+      "reason": "спорная метка причины, карточку исключить из будущего обучения"
+    }
+  ],
+  "skipped": [],
+  "conflicts": [],
+  "counts": {
+    "approved_items": 2,
+    "entries": 1,
+    "disputed": 1,
+    "skipped": 0
+  },
+  "patch_sha256": "f9b8961e96b1fb959a009b4a8bc39af7337d312bcc1a8b7bdd58d0c7e8a39bc5"
+}

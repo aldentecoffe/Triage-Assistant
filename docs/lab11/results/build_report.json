@@ -5,7 +5,7 @@
   "config_version": "1.0",
   "config_sha256": "34b4a7a548a69f9330674774acef4f6e65d75a25028320d68fd8c7994184dd33",
   "dataset_version": "1.1",
-  "built_at": "2026-12-02T18:02:20Z",
+  "built_at": "2026-12-02T19:36:40Z",
   "train_rows": 3600,
   "catalogue_rows": 3600,
   "vocabulary_size": 3799,
@@ -46,13 +46,13 @@
   "artefacts": {
     "index": {
       "path": "models\\alpha\\alpha_index.joblib",
-      "bytes": 2910446,
-      "sha256": "35f45a926966bd6fb734b207b0b7f144fd2980c43cc15bad6222ec94bcf6600c"
+      "bytes": 2968083,
+      "sha256": "d556af7f51b83c829a372b8d547ce2c2c3399ab2917d488893d4fa212ce24b4a"
     },
     "labels": {
       "path": "models\\alpha\\alpha_labels.joblib",
       "bytes": 306054,
-      "sha256": "aa9f82574826dbaa7d60618d394791aa853cf8fdb7f9efe39d62edf06b2f9595"
+      "sha256": "f833ec11fda93ef2c344a12220abf229c556b91b9d43e04a9b1aae8913383194"
     }
   },
   "limits": {
@@ -62,6 +62,10 @@
     "max_body_bytes": 65536,
     "max_excerpt_chars": 140,
     "max_title_chars": 300
+  },
+  "knowledge": {
+    "version": "1.0",
+    "digest": "8eb83ff5a65b3d3bd1017425789aa25c4b7cdc2364ca4187219e2284a3740c73"
   },
   "secrets": "секретов нет: внешних сервисов и ключей модуль не использует"
 }

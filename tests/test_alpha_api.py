@@ -223,10 +223,14 @@ def alpha_run(alpha_setup):
     return run_cases(alpha_setup["config"])
 
 
+FEEDBACK_CASE_COUNT = 8
+REVIEW_CASE_COUNT = 8
+
+
 def test_run_cases_all_pass(alpha_run):
     summary = alpha_run["summary"]
     assert summary["failed"] == []
-    assert summary["total"] == len(CASES) + 1 + 4
+    assert summary["total"] == len(CASES) + 1 + FEEDBACK_CASE_COUNT + REVIEW_CASE_COUNT
     assert summary["passed"] == summary["total"]
 
 
@@ -254,7 +258,9 @@ def test_write_reports(alpha_run, alpha_setup, tmp_path):
 
     feedback = (reports / "feedback_example.jsonl").read_text(encoding="utf-8").strip()
     record = json.loads(feedback)
-    assert record["decision"]["action"] == "override"
+    assert record["action"] == "override"
+    assert record["status"] == "pending_review"
+    assert record["proposed"] == {"severity": "P3"}
     assert "request_hash" in record
     assert "тариф" not in feedback
 
@@ -263,16 +269,30 @@ def test_committed_reports_are_current():
     report_dir = PROJECT_ROOT / "docs/lab11/results"
     cases = json.loads((report_dir / "cases_results.json").read_text(encoding="utf-8"))
     assert cases["summary"]["failed"] == []
-    assert cases["summary"]["total"] == 19
+    assert cases["summary"]["total"] == len(CASES) + 1 + FEEDBACK_CASE_COUNT + REVIEW_CASE_COUNT
     expected = {case.name for case in MAIN_CASES} | {
         "fallback",
         "feedback_override",
+        "feedback_override_without_actor",
+        "feedback_override_without_proposed",
+        "feedback_proposed_on_accept",
         "feedback_unknown_id",
         "feedback_invalid_action",
         "feedback_invalid_label",
+        "feedback_bad_incident_id",
+        "review_queue_pending",
+        "review_wrong_role",
+        "review_self_approval",
+        "review_reason_too_short",
+        "review_approve",
+        "review_idempotent",
+        "review_transition_forbidden",
+        "review_unknown_item",
     }
     assert {item["case"] for item in cases["cases"]} == expected
-    config_bytes = (PROJECT_ROOT / "config/alpha.json").read_bytes()
+    # Отпечаток конфигурации считается по тексту с переводами строк LF:
+    # иначе один и тот же файл даёт разный хеш на Windows и в Linux.
+    config_bytes = (PROJECT_ROOT / "config/alpha.json").read_bytes().replace(b"\r\n", b"\n")
     assert cases["config_sha256"] == hashlib.sha256(config_bytes).hexdigest()
 
     build = json.loads((report_dir / "build_report.json").read_text(encoding="utf-8"))
@@ -293,13 +313,13 @@ def test_check_does_not_write_reports(alpha_setup, tmp_path, capsys):
     assert code == 0
     assert not (tmp_path / "reports").exists()
     assert not (tmp_path / "feedback.jsonl").exists()
-    assert "19 из 19" in capsys.readouterr().out
+    assert "31 из 31" in capsys.readouterr().out
 
 
 def test_run_cases_uses_temporary_feedback_log(alpha_run, alpha_setup):
     configured = Path(alpha_setup["config"]["paths"]["feedback_log"])
     assert not configured.exists()
-    assert alpha_run["feedback_example"]["decision"]["action"] == "override"
+    assert alpha_run["feedback_example"]["action"] == "override"
 
 
 def test_cli_build_and_predict_in_new_process(alpha_setup, tmp_path):
@@ -580,15 +600,23 @@ def test_feedback_repeated_request_id_is_appended(alpha_client, alpha_config):
     )
     second = alpha_client.post(
         "/feedback",
-        json={"request_id": token, "action": "override", "proposed": {"severity": "P4"}, "note": "второй"},
+        json={
+            "request_id": token,
+            "action": "override",
+            "proposed": {"severity": "P4"},
+            "note": "второй",
+            "actor": "sre_demo",
+            "actor_role": "on_call_engineer",
+        },
     )
     assert first.status_code == 200 and second.status_code == 200
-    assert first.json()["status"] == second.json()["status"] == "recorded"
+    assert first.json()["status"] == "recorded"
+    assert second.json()["status"] == "pending_review"
     lines = Path(alpha_config["paths"]["feedback_log"]).read_text(encoding="utf-8").strip().splitlines()
     assert len(lines) == 2
     records = [json.loads(line) for line in lines]
     assert records[0]["request_hash"] == records[1]["request_hash"]
-    assert [record["decision"]["action"] for record in records] == ["accept", "override"]
+    assert [record["action"] for record in records] == ["accept", "override"]
 
 
 def test_feedback_note_limit_boundary(alpha_client):

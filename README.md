@@ -152,7 +152,10 @@ python -m pytest tests -q
 `experiment.py run` проверяет гипотезу ЛР 9 на validation, `freeze` фиксирует решение по заранее
 заданным условиям, `test` считает контроль на test и без `freeze` не запускается.
 `alpha_api.py build` собирает артефакт alpha, `predict`, `serve`, `check` и `examples`
-запускают модуль, сервер и набор случаев ЛР 11.
+запускают модуль, сервер и набор случаев ЛР 11. `hitl_check.py all` делает замер
+удержаний, прогоняет два случая правки и эскалации и рисует схему потока ЛР 12;
+`knowledge_probe.py` воспроизводит измеренную и отклонённую альтернативу со
+сигнальным лексиконом.
 
 Подробнее: [data/README.md](data/README.md).
 
@@ -198,12 +201,15 @@ python src/triage_baseline.py run
 python src/eval_report.py run
 python src/experiment.py run
 python src/alpha_api.py build
+python src/hitl_check.py all
 python src/alpha_api.py serve
 ```
 
-Модуль alpha отвечает на `POST /predict` и `POST /feedback`; запрос без сервера:
-`python src/alpha_api.py predict --query "..."`. Установка, конфигурация,
-отказы и ограничения — в [docs/lab11/README.md](docs/lab11/README.md).
+Модуль alpha отвечает на `POST /predict` и `POST /feedback`, очередь
+рассмотрения — на `GET /review/queue` и `POST /review/{item_id}`; запрос без
+сервера: `python src/alpha_api.py predict --query "..."`. Установка,
+конфигурация, отказы и ограничения — в [docs/lab11/README.md](docs/lab11/README.md),
+слой знаний и очередь — в [docs/lab12/README.md](docs/lab12/README.md).
 
 Полные условия, метрики и оговорки — в документации работ 7–11 ниже.
 
@@ -241,6 +247,14 @@ python src/alpha_api.py serve
   [установка, запуск и ограничения](docs/lab11/README.md),
   [сложные случаи](docs/lab11/results/cases.md),
   [примеры запросов и ответов](docs/lab11/results/examples.md)
+- Лабораторная 12: [слой знаний и очередь рассмотрения](docs/lab12/README.md),
+  [описание слоя знаний](docs/lab12/knowledge_layer.md),
+  [поток решений](docs/lab12/decision_flow.md),
+  [протокол обратной связи](docs/lab12/feedback_protocol.md),
+  [исправление и отказ](docs/lab12/correction_and_escalation.md),
+  [дополнение к контракту](docs/lab12/contract_addendum.md),
+  [замер удержаний](docs/lab12/results/measurement.md),
+  [отклонённый лексикон](docs/lab12/results/lexicon_probe.md)
 - Диагностика: [устойчивость результата по 14 сценариям](docs/diagnostics/scenario_cv.md) —
   leave-one-scenario-out на train и цена того, что validation оказался оптимистичной выборкой
 

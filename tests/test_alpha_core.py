@@ -193,6 +193,17 @@ def test_select_catalogue_rejects_unknown_label(default_splits):
     assert caught.value.code == "dataset_invalid"
 
 
+def test_select_catalogue_applies_knowledge_rules(default_splits, knowledge_layer):
+    """Сборка и запрос пользуются одним набором правил, а не двумя похожими."""
+    frame = default_splits["train"].copy()
+    frame.loc[0, "description"] = "коротко"
+    without = select_catalogue(frame)
+    with_knowledge = select_catalogue(frame, knowledge_layer)
+    assert len(without) == len(frame)
+    assert len(with_knowledge) == len(frame) - 1
+    assert frame.loc[0, "incident_id"] not in set(with_knowledge["incident_id"])
+
+
 def test_select_catalogue_rejects_empty(default_splits):
     frame = default_splits["train"].copy()
     frame["rights_status"] = "external"
@@ -345,7 +356,16 @@ def test_predict_ok_structure(alpha_service):
     assert 0.0 <= body["service"]["support"] <= 1.0
     assert body["root_cause"]["label"] in ROOT_CAUSES
     assert body["root_cause"]["requires_review"] is True
-    assert "root_cause_always_review" in body["review_reasons"]
+    assert body["root_cause"]["authority"] == "advisory"
+    assert "root_cause_advisory" in body["review_reasons"]
+    assert body["contract_version"] == "1.1"
+    assert body["knowledge"]["version"]
+    assert body["knowledge"]["admissibility"]["policy"] == "demo_allowed_only"
+    assert body["routing"]["released"] is True
+    assert body["routing"]["assignee_role"] == "on_call_engineer"
+    assert body["review"]["priority"] == "normal"
+    assert body["similar_incidents"][0]["source"]["dataset"] == "catalogue:train"
+    assert body["service"]["votes"][0]["service"] == body["service"]["label"]
     assert body["human_decision_required"] is True
     assert body["catalogue_policy"] == "demo_allowed_only"
     assert body["model_versions"]["dataset"] == DATASET_VERSION
@@ -562,7 +582,7 @@ def test_feedback_record_keeps_hash_not_text(alpha_service, alpha_config):
         {"request_id": body["request_id"], "action": "accept", "note": "ок"}
     )
     assert record["prediction"]["severity"] == body["severity"]["label"]
-    assert record["decision"]["action"] == "accept"
+    assert record["action"] == "accept"
     assert record["request_hash"] == hashlib.sha256(
         " ".join(NORMAL_TEXT.lower().split()).encode("utf-8")
     ).hexdigest()
@@ -616,8 +636,8 @@ def test_feedback_note_too_long(alpha_service):
     assert caught.value.code == "note_too_long"
 
 
-def test_feedback_memo_drops_old_requests(tmp_path):
-    log = FeedbackLog(tmp_path / "feedback.jsonl", memo_size=2)
+def test_feedback_memo_drops_old_requests(tmp_path, knowledge_layer):
+    log = FeedbackLog(tmp_path / "feedback.jsonl", memo_size=2, knowledge=knowledge_layer)
     for index in range(3):
         log.remember({"request_id": f"id{index}", "latency_ms": 1.0}, "hash")
     with pytest.raises(AlphaError) as caught:
@@ -1079,33 +1099,60 @@ def test_feedback_repeated_record_is_appended(alpha_service, alpha_config):
     request_id = body["request_id"]
     first = alpha_service.feedback.record({"request_id": request_id, "action": "accept"})
     second = alpha_service.feedback.record(
-        {"request_id": request_id, "action": "override", "proposed": {"severity": "P4"}, "note": "вручную"}
+        {
+            "request_id": request_id,
+            "action": "override",
+            "proposed": {"severity": "P4"},
+            "note": "вручную",
+            "actor": "sre_demo",
+            "actor_role": "on_call_engineer",
+        }
     )
     assert first["request_hash"] == second["request_hash"]
     lines = Path(alpha_config["paths"]["feedback_log"]).read_text(encoding="utf-8").strip().splitlines()
     assert len(lines) == 2
     records = [json.loads(line) for line in lines]
-    assert [record["decision"]["action"] for record in records] == ["accept", "override"]
-    assert records[1]["decision"]["proposed"] == {"severity": "P4"}
+    assert [record["action"] for record in records] == ["accept", "override"]
+    assert records[1]["proposed"] == {"severity": "P4"}
+    assert records[1]["status"] == "pending_review"
     # Памятка не забывает id после записи: третье решение по тому же ответу тоже принимается.
     third = alpha_service.feedback.record({"request_id": request_id, "action": "reject"})
-    assert third["decision"]["action"] == "reject"
+    assert third["action"] == "reject"
 
 
 def test_feedback_record_has_declared_fields(alpha_service):
     _, body = predict(alpha_service, NORMAL_TEXT)
     record = alpha_service.feedback.record({"request_id": body["request_id"], "action": "accept"})
     assert set(record) == {
+        "kind",
+        "record_version",
+        "event_id",
+        "item_id",
         "request_id",
+        "incident_id",
         "received_at",
+        "actor",
+        "actor_role",
+        "action",
+        "status",
+        "proposed",
+        "note",
         "request_hash",
         "prediction",
-        "decision",
         "model_versions",
+        "knowledge",
         "latency_ms",
+        "model_updated",
+        "data_version_changed",
     }
+    assert record["kind"] == "feedback"
+    assert record["record_version"] == "2.0"
+    assert record["status"] == "recorded"
+    assert record["item_id"] is None
     assert record["received_at"].endswith("Z")
     assert set(record["prediction"]) == {"severity", "service", "root_cause"}
+    assert record["model_updated"] is False
+    assert record["data_version_changed"] is False
     json.dumps(record, ensure_ascii=False, allow_nan=False)
 
 
@@ -1115,8 +1162,8 @@ def test_feedback_accepts_no_matches_response(alpha_service):
     assert record["prediction"] == {"severity": None, "service": None, "root_cause": None}
 
 
-def test_feedback_memo_size_one_keeps_only_last(tmp_path):
-    log = FeedbackLog(tmp_path / "feedback.jsonl", memo_size=1)
+def test_feedback_memo_size_one_keeps_only_last(tmp_path, knowledge_layer):
+    log = FeedbackLog(tmp_path / "feedback.jsonl", memo_size=1, knowledge=knowledge_layer)
     log.remember({"request_id": "first", "latency_ms": 1.0}, "hash-one")
     log.remember({"request_id": "second", "latency_ms": 2.0}, "hash-two")
     with pytest.raises(AlphaError) as caught:
@@ -1126,9 +1173,9 @@ def test_feedback_memo_size_one_keeps_only_last(tmp_path):
 
 
 @pytest.mark.parametrize("size", [0, -3])
-def test_feedback_memo_size_must_be_positive(tmp_path, size):
+def test_feedback_memo_size_must_be_positive(tmp_path, size, knowledge_layer):
     with pytest.raises(AlphaError) as caught:
-        FeedbackLog(tmp_path / "feedback.jsonl", memo_size=size)
+        FeedbackLog(tmp_path / "feedback.jsonl", memo_size=size, knowledge=knowledge_layer)
     assert caught.value.code == "config_invalid"
     assert caught.value.http_status == 500
 
@@ -1155,7 +1202,7 @@ def test_feedback_note_at_limit_is_accepted(alpha_service):
     record = alpha_service.feedback.record(
         {"request_id": body["request_id"], "action": "accept", "note": "я" * 500}
     )
-    assert len(record["decision"]["note"]) == 500
+    assert len(record["note"]) == 500
 
 
 # --- файл примеров --------------------------------------------------------
@@ -1293,8 +1340,8 @@ def test_build_from_config_reports_empty_csv(alpha_config, tmp_path):
     assert caught.value.code == "dataset_invalid"
 
 
-def test_feedback_log_is_thread_safe(tmp_path):
-    log = FeedbackLog(tmp_path / "feedback.jsonl", memo_size=50)
+def test_feedback_log_is_thread_safe(tmp_path, knowledge_layer):
+    log = FeedbackLog(tmp_path / "feedback.jsonl", memo_size=50, knowledge=knowledge_layer)
     for index in range(30):
         log.remember({"request_id": f"id{index}", "latency_ms": 1.0}, "hash")
 

@@ -123,3 +123,15 @@ def alpha_client(alpha_config, alpha_service):
     with TestClient(app) as client:
         yield client
 
+
+@pytest.fixture(scope="session")
+def knowledge_layer():
+    """Слой знаний ЛР 12: тот же файл, что читает сервис."""
+    from knowledge_layer import KnowledgeLayer
+
+    return KnowledgeLayer.load(
+        PROJECT_ROOT / "config/knowledge.json",
+        expected_alpha="1.0",
+        expected_dataset="1.1",
+    )
+

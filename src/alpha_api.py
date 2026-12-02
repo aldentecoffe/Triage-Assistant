@@ -39,9 +39,11 @@ from alpha_core import (
     path_of,
     read_examples,
 )
+from knowledge_layer import CONTRACT_VERSION
 
 DEFAULT_CONFIG = "config/alpha.json"
 JSON_PATHS = {"/predict", "/feedback"}
+REVIEW_PREFIX = "/review"
 
 
 # --- схемы запросов -------------------------------------------------------
@@ -65,6 +67,20 @@ class FeedbackRequest(BaseModel):
     action: str
     proposed: dict[str, str] | None = None
     note: str | None = None
+    actor: str | None = None
+    actor_role: str | None = None
+    incident_id: str | None = None
+
+
+class ReviewDecisionRequest(BaseModel):
+    """Решение ответственного: действие, причина и заявленная роль."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    action: str
+    actor: str
+    actor_role: str
+    reason: str
 
 
 # --- ошибки ---------------------------------------------------------------
@@ -108,6 +124,12 @@ def _validation_error(exc: RequestValidationError) -> AlphaError:
         return AlphaError("request_id_required", "нужен request_id строкой", 422)
     if kind == "missing" and name == "action":
         return AlphaError("invalid_action", "action обязательна", 422)
+    if kind in {"int_parsing", "int_type", "int_from_float"} and "limit" in location:
+        return AlphaError("invalid_limit", "limit: нужно целое число", 422)
+    if kind == "missing" and name in {"actor", "actor_role"}:
+        return AlphaError("actor_required", f"нужно поле {name}: у решения должна быть заявленная роль", 422)
+    if kind == "missing" and name == "reason":
+        return AlphaError("review_reason_required", "причина решения обязательна", 422)
     if kind == "missing":
         return AlphaError("invalid_field", f"нет поля {name}", 422)
     return AlphaError("invalid_field", f"{name}: {first.get('msg', 'ошибка проверки')}", 422)
@@ -159,7 +181,9 @@ def create_app(
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
-        if request.method == "POST" and request.url.path in JSON_PATHS:
+        if request.method == "POST" and (
+            request.url.path in JSON_PATHS or request.url.path.startswith(REVIEW_PREFIX + "/")
+        ):
             content_type = request.headers.get("content-type", "").lower()
             media_type = content_type.split(";", 1)[0].strip()
             if media_type != "application/json":
@@ -212,9 +236,19 @@ def create_app(
         return {
             "service": "SRE Triage Assistant alpha",
             "alpha_version": ALPHA_VERSION,
+            "contract_version": CONTRACT_VERSION,
             "config_version": config["config_version"],
-            "endpoints": ["GET /health", "POST /predict", "POST /feedback", "GET /docs"],
+            "endpoints": [
+                "GET /health",
+                "POST /predict",
+                "POST /feedback",
+                "GET /review/queue",
+                "GET /review/{item_id}",
+                "POST /review/{item_id}",
+                "GET /docs",
+            ],
             "model_versions": (app.state.alpha.versions if app.state.alpha else None),
+            "knowledge": (app.state.alpha.knowledge.summary() if app.state.alpha else None),
             "disclaimer": "метка рекомендательная; решение принимает инженер",
         }
 
@@ -236,11 +270,27 @@ def create_app(
         alpha = required_service()
         record = alpha.feedback.record(payload.model_dump(exclude_none=True))
         return {
-            "status": "recorded",
+            "status": record["status"],
             "request_id": record["request_id"],
+            "item_id": record.get("item_id"),
+            "actor_role": record.get("actor_role"),
             "received_at": record["received_at"],
+            "model_updated": False,
+            "data_version_changed": False,
             "record": record,
         }
+
+    @app.get("/review/queue")
+    def review_queue(limit: int = 50):
+        return required_service().review_queue(limit)
+
+    @app.get("/review/{item_id}")
+    def review_item(item_id: str):
+        return required_service().review_item(item_id)
+
+    @app.post("/review/{item_id}")
+    def review_decision(item_id: str, payload: ReviewDecisionRequest):
+        return required_service().review_decision(item_id, payload.model_dump())
 
     return app
 
@@ -535,16 +585,56 @@ def execute_case(client, case: Case) -> dict[str, Any]:
 
 
 def run_feedback_cases(client, service: AlphaService) -> list[dict[str, Any]]:
-    """Обратная связь: принятие решения, неизвестный id, недопустимые значения."""
+    """Обратная связь: правка, эскалация, отказы и границы полномочий."""
     status, body = service.predict(NORMAL_REQUEST)
     request_id = str(body["request_id"])
     scenarios = (
         (
             "feedback_override",
-            {"request_id": request_id, "action": "override", "proposed": {"severity": "P3"}, "note": "проверено вручную"},
+            {
+                "request_id": request_id,
+                "action": "override",
+                "proposed": {"severity": "P3"},
+                "note": "проверено вручную",
+                "actor": "sre_demo",
+                "actor_role": "on_call_engineer",
+                "incident_id": "I000004",
+            },
             200,
-            "recorded",
+            "pending_review",
             None,
+        ),
+        (
+            "feedback_override_without_actor",
+            {"request_id": request_id, "action": "override", "proposed": {"severity": "P3"}},
+            422,
+            None,
+            "actor_required",
+        ),
+        (
+            "feedback_override_without_proposed",
+            {
+                "request_id": request_id,
+                "action": "override",
+                "actor": "sre_demo",
+                "actor_role": "on_call_engineer",
+            },
+            422,
+            None,
+            "proposed_required",
+        ),
+        (
+            "feedback_proposed_on_accept",
+            {
+                "request_id": request_id,
+                "action": "accept",
+                "proposed": {"service": "billing"},
+                "actor": "sre_demo",
+                "actor_role": "on_call_engineer",
+            },
+            422,
+            None,
+            "proposed_not_allowed",
         ),
         (
             "feedback_unknown_id",
@@ -562,10 +652,29 @@ def run_feedback_cases(client, service: AlphaService) -> list[dict[str, Any]]:
         ),
         (
             "feedback_invalid_label",
-            {"request_id": request_id, "action": "override", "proposed": {"service": "unknown"}},
+            {
+                "request_id": request_id,
+                "action": "override",
+                "proposed": {"service": "unknown"},
+                "actor": "sre_demo",
+                "actor_role": "on_call_engineer",
+            },
             422,
             None,
             "invalid_proposed",
+        ),
+        (
+            "feedback_bad_incident_id",
+            {
+                "request_id": request_id,
+                "action": "escalate",
+                "actor": "sre_demo",
+                "actor_role": "on_call_engineer",
+                "incident_id": "42",
+            },
+            422,
+            None,
+            "incident_id_invalid",
         ),
     )
     results = []
@@ -582,7 +691,7 @@ def run_feedback_cases(client, service: AlphaService) -> list[dict[str, Any]]:
         results.append(
             {
                 "case": name,
-                "why": "Журнал обратной связи: дописывание без текста запроса",
+                "why": "Обратная связь: правка и эскалация уходят в очередь, остальное пишется как решение инженера",
                 "target": "main",
                 "request": {"method": "POST", "path": "/feedback", "payload": payload},
                 "expected": {"http_status": expected_status, "error": expected_error},
@@ -597,6 +706,218 @@ def run_feedback_cases(client, service: AlphaService) -> list[dict[str, Any]]:
                 "problems": problems,
             }
         )
+    return results
+
+
+def _case_result(
+    name: str,
+    *,
+    why: str,
+    method: str,
+    path: str,
+    payload: Mapping[str, Any] | None,
+    expected_status: int,
+    expected: Mapping[str, Any],
+    response,
+    extra_problems: list[str] | None = None,
+) -> dict[str, Any]:
+    """Единая запись случая: запрос, ожидание, факт, вердикт."""
+    data = response.json()
+    problems = list(extra_problems or [])
+    if response.status_code != expected_status:
+        problems.append(f"HTTP {response.status_code}, ожидался {expected_status}")
+    for key, value in expected.items():
+        if data.get(key) != value:
+            problems.append(f"{key} {data.get(key)!r}, ожидался {value!r}")
+    return {
+        "case": name,
+        "why": why,
+        "target": "main",
+        "request": {"method": method, "path": path, "payload": payload},
+        "expected": {"http_status": expected_status, **dict(expected)},
+        "actual": {
+            "http_status": response.status_code,
+            "status": data.get("status"),
+            "error": data.get("error"),
+            "summary": _short_actual(response.status_code, data),
+        },
+        "response": data,
+        "passed": not problems,
+        "problems": problems,
+    }
+
+
+def run_review_cases(client) -> list[dict[str, Any]]:
+    """Очередь и решения: роли, автор правки, повтор и переход состояния."""
+    results: list[dict[str, Any]] = []
+    prediction = client.post("/predict", json=NORMAL_REQUEST).json()
+    request_id = str(prediction["request_id"])
+    created = client.post(
+        "/feedback",
+        json={
+            "request_id": request_id,
+            "action": "override",
+            "proposed": {"root_cause": "change"},
+            "note": "похоже на релиз, проверьте",
+            "actor": "sre_demo",
+            "actor_role": "on_call_engineer",
+            "incident_id": "I000004",
+        },
+    )
+    item_id = str(created.json().get("item_id") or "")
+
+    queue = client.get("/review/queue")
+    results.append(
+        _case_result(
+            "review_queue_pending",
+            why="Очередь показывает элемент, созданный правкой инженера",
+            method="GET",
+            path="/review/queue",
+            payload=None,
+            expected_status=200,
+            expected={"status": "ok", "state": "pending_review"},
+            response=queue,
+            extra_problems=(
+                [] if any(item.get("item_id") == item_id for item in queue.json().get("items", [])) else [
+                    f"элемент {item_id} не найден в очереди"
+                ]
+            ),
+        )
+    )
+
+    wrong_role = client.post(
+        f"/review/{item_id}",
+        json={"action": "approve", "actor": "sre_demo", "actor_role": "on_call_engineer", "reason": "согласен с правкой"},
+    )
+    results.append(
+        _case_result(
+            "review_wrong_role",
+            why="Правку утверждает ответственный, а не автор предложения",
+            method="POST",
+            path=f"/review/{item_id}",
+            payload={"action": "approve", "actor": "sre_demo", "actor_role": "on_call_engineer"},
+            expected_status=403,
+            expected={"error": "review_role_forbidden"},
+            response=wrong_role,
+        )
+    )
+
+    self_approval = client.post(
+        f"/review/{item_id}",
+        json={"action": "approve", "actor": "sre_demo", "actor_role": "incident_manager", "reason": "согласен с правкой"},
+    )
+    results.append(
+        _case_result(
+            "review_self_approval",
+            why="Даже с ролью ответственного автор не утверждает свою правку",
+            method="POST",
+            path=f"/review/{item_id}",
+            payload={"action": "approve", "actor": "sre_demo", "actor_role": "incident_manager"},
+            expected_status=403,
+            expected={"error": "review_self_approval"},
+            response=self_approval,
+        )
+    )
+
+    short_reason = client.post(
+        f"/review/{item_id}",
+        json={"action": "approve", "actor": "manager_demo", "actor_role": "incident_manager", "reason": "ок"},
+    )
+    results.append(
+        _case_result(
+            "review_reason_too_short",
+            why="Решение без объяснимой причины не принимается",
+            method="POST",
+            path=f"/review/{item_id}",
+            payload={"action": "approve", "actor": "manager_demo", "reason": "ок"},
+            expected_status=422,
+            expected={"error": "review_reason_required"},
+            response=short_reason,
+        )
+    )
+
+    approved = client.post(
+        f"/review/{item_id}",
+        json={
+            "action": "approve",
+            "actor": "manager_demo",
+            "actor_role": "incident_manager",
+            "reason": "правило причины подтверждает релиз, метка принята",
+        },
+    )
+    results.append(
+        _case_result(
+            "review_approve",
+            why="Ответственный утверждает правку; данные и модель не меняются",
+            method="POST",
+            path=f"/review/{item_id}",
+            payload={"action": "approve", "actor": "manager_demo", "actor_role": "incident_manager"},
+            expected_status=200,
+            expected={"status": "ok", "applied_to_dataset": False, "model_updated": False},
+            response=approved,
+            extra_problems=(
+                [] if (approved.json().get("item") or {}).get("state") == "approved" else ["элемент не перешёл в approved"]
+            ),
+        )
+    )
+
+    repeated = client.post(
+        f"/review/{item_id}",
+        json={
+            "action": "approve",
+            "actor": "manager_demo",
+            "actor_role": "incident_manager",
+            "reason": "правило причины подтверждает релиз, метка принята",
+        },
+    )
+    results.append(
+        _case_result(
+            "review_idempotent",
+            why="Повтор того же решения не создаёт второе событие",
+            method="POST",
+            path=f"/review/{item_id}",
+            payload={"action": "approve", "actor": "manager_demo"},
+            expected_status=200,
+            expected={"status": "ok", "idempotent": True},
+            response=repeated,
+        )
+    )
+
+    conflict = client.post(
+        f"/review/{item_id}",
+        json={
+            "action": "reject",
+            "actor": "manager_demo2",
+            "actor_role": "incident_manager",
+            "reason": "передумали после разбора инцидента",
+        },
+    )
+    results.append(
+        _case_result(
+            "review_transition_forbidden",
+            why="Закрытый элемент не переоткрывается: история решений не переписывается",
+            method="POST",
+            path=f"/review/{item_id}",
+            payload={"action": "reject", "actor": "manager_demo2"},
+            expected_status=409,
+            expected={"error": "review_transition_forbidden"},
+            response=conflict,
+        )
+    )
+
+    unknown = client.get("/review/rv_000000000000")
+    results.append(
+        _case_result(
+            "review_unknown_item",
+            why="Неизвестный элемент очереди — явная ошибка, а не пустой ответ",
+            method="GET",
+            path="/review/rv_000000000000",
+            payload=None,
+            expected_status=404,
+            expected={"error": "review_not_found"},
+            response=unknown,
+        )
+    )
     return results
 
 
@@ -627,6 +948,7 @@ def run_cases(config: Mapping[str, Any]) -> dict[str, Any]:
             results.append(execute_case(fallback, FALLBACK_CASE))
             feedback_results = run_feedback_cases(main, service)
             results.extend(feedback_results)
+            results.extend(run_review_cases(main))
 
     failed = [item["case"] for item in results if not item["passed"]]
     feedback_record = next(
@@ -661,7 +983,7 @@ def _md_cell(text: str, limit: int = 170) -> str:
 
 def render_cases(run: Mapping[str, Any], path: Path) -> None:
     lines = [
-        "# Сложные случаи alpha 1.0",
+        "# Сложные случаи alpha (контракт 1.1)",
         "",
         "Таблица собрана командой `python src/alpha_api.py examples`: ожидание задано в коде",
         "(`src/alpha_api.py`, `CASES`), факт — ответ ASGI-приложения на этот запрос. Полный",

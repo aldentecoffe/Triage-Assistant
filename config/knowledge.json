@@ -1,0 +1,209 @@
+{
+  "version": "1.0",
+  "contract_version": "1.1",
+  "built_for": {
+    "alpha_version": "1.0",
+    "dataset_version": "1.1",
+    "taxonomy_version": "1.1"
+  },
+  "sources": [
+    {
+      "id": "S-ROLES",
+      "ref": "docs/team-and-roles.md",
+      "note": "роли и зоны ответственности: дежурный инженер, владелец продукта, владелец данных"
+    },
+    {
+      "id": "S-TAXONOMY",
+      "ref": "src/incident_taxonomy.py",
+      "note": "7 услуг, 6 причин, 4 критичности и владельцы сервисов"
+    },
+    {
+      "id": "S-GUIDELINE",
+      "ref": "docs/lab6/annotation_guideline.md",
+      "note": "определения меток и границы классов"
+    },
+    {
+      "id": "S-METRICS",
+      "ref": "docs/lab10/results/check.json",
+      "note": "измеренное качество на validation: услуга 0,301274, причина 0,266042, критичность по правилу 1,000"
+    },
+    {
+      "id": "S-LOSO",
+      "ref": "docs/diagnostics/results/scenario_cv.json",
+      "note": "устойчивость по 14 сценариям train: услуга 0,087, причина 0,111"
+    },
+    {
+      "id": "S-DECISION",
+      "ref": "docs/lab12/knowledge_layer.md",
+      "note": "SLA и порядок эскалации — решение автора для учебного контура, а не измерение"
+    }
+  ],
+  "admissibility": [
+    {
+      "rule_id": "K-ADM-1",
+      "field": "rights_status",
+      "op": "equals",
+      "value": "demo_allowed",
+      "source": "S-ROLES",
+      "reason": "в каталог допускаются только карточки с подтверждёнными правами"
+    },
+    {
+      "rule_id": "K-ADM-2",
+      "field": "synthetic",
+      "op": "equals",
+      "value": true,
+      "source": "S-ROLES",
+      "reason": "учебный набор синтетический; реальные тексты в каталог не попадают"
+    },
+    {
+      "rule_id": "K-ADM-3",
+      "field": "labels",
+      "op": "in_taxonomy",
+      "value": null,
+      "source": "S-TAXONOMY",
+      "reason": "метки карточки должны принадлежать опубликованной таксономии"
+    },
+    {
+      "rule_id": "K-ADM-4",
+      "field": "description",
+      "op": "min_chars",
+      "value": 20,
+      "source": "S-GUIDELINE",
+      "reason": "карточка без описания не объясняет, на чём основана метка"
+    }
+  ],
+  "ownership": {
+    "transport": {
+      "group": "Сеть",
+      "sla_minutes": 15,
+      "escalation_role": "incident_manager",
+      "source": "S-TAXONOMY"
+    },
+    "platform": {
+      "group": "Платформа",
+      "sla_minutes": 30,
+      "escalation_role": "incident_manager",
+      "source": "S-TAXONOMY"
+    },
+    "database": {
+      "group": "Платформа данных",
+      "sla_minutes": 30,
+      "escalation_role": "incident_manager",
+      "source": "S-TAXONOMY"
+    },
+    "ims": {
+      "group": "Голосовые сервисы",
+      "sla_minutes": 15,
+      "escalation_role": "incident_manager",
+      "source": "S-TAXONOMY"
+    },
+    "billing": {
+      "group": "Биллинг",
+      "sla_minutes": 20,
+      "escalation_role": "incident_manager",
+      "source": "S-TAXONOMY"
+    },
+    "bss": {
+      "group": "Бизнес-системы",
+      "sla_minutes": 30,
+      "escalation_role": "incident_manager",
+      "source": "S-TAXONOMY"
+    },
+    "external": {
+      "group": "Интеграции",
+      "sla_minutes": 45,
+      "escalation_role": "incident_manager",
+      "source": "S-TAXONOMY"
+    }
+  },
+  "authority": {
+    "severity": {
+      "authority": "rule_confirm",
+      "requires_confirmation": true,
+      "source": "S-GUIDELINE",
+      "measured": {
+        "basis": "impact rule",
+        "coverage": 1.0,
+        "accuracy": 1.0,
+        "ref": "S-METRICS"
+      },
+      "note": "критичность ставится по фразе последствия; инженер подтверждает прочтение фразы, а не доверие к модели"
+    },
+    "service": {
+      "authority": "vote_top3",
+      "requires_confirmation": true,
+      "source": "S-METRICS",
+      "measured": {
+        "f1_macro": 0.301274,
+        "loso_f1_macro": 0.087,
+        "ref": "S-METRICS"
+      },
+      "note": "метка объясняется тремя показанными карточками; при разделившихся голосах ответ удерживается"
+    },
+    "root_cause": {
+      "authority": "advisory",
+      "requires_confirmation": true,
+      "source": "S-METRICS",
+      "measured": {
+        "f1_macro": 0.266042,
+        "loso_f1_macro": 0.111,
+        "ref": "S-METRICS"
+      },
+      "not_used_for": ["routing", "assignee", "auto_close"],
+      "note": "причина не назначает исполнителя и не закрывает инцидент: качество ниже порога плана и не подтверждено вне выборки"
+    }
+  },
+  "hold_rules": [
+    {
+      "rule_id": "K-HOLD-1",
+      "when": "status:no_matches",
+      "role": "incident_manager",
+      "sla_minutes": 30,
+      "reason": "нет проверенных карточек: ответ не на чем основать"
+    },
+    {
+      "rule_id": "K-HOLD-2",
+      "when": "status:fallback",
+      "role": "incident_manager",
+      "sla_minutes": 30,
+      "reason": "метки недоступны, показан только поиск"
+    },
+    {
+      "rule_id": "K-HOLD-3",
+      "when": "reason:severity_from_classifier",
+      "role": "incident_manager",
+      "sla_minutes": 20,
+      "reason": "критичность поставлена классификатором: правило последствия не сработало"
+    },
+    {
+      "rule_id": "K-HOLD-4",
+      "when": "reason:service_split_vote",
+      "role": "incident_manager",
+      "sla_minutes": 20,
+      "reason": "голоса за услугу разделились: на таких карточках точность ниже"
+    },
+    {
+      "rule_id": "K-HOLD-5",
+      "when": "reason:catalogue_filtered",
+      "role": "incident_manager",
+      "sla_minutes": 30,
+      "reason": "часть карточек отсечена правилом допуска"
+    }
+  ],
+  "review": {
+    "roles": ["on_call_engineer", "l2_support", "incident_manager", "data_steward"],
+    "submitters": ["on_call_engineer", "l2_support"],
+    "approvers": ["incident_manager"],
+    "default_submitter": "on_call_engineer",
+    "self_approval": false,
+    "reason_min_chars": 10,
+    "max_reason_chars": 500,
+    "patch_target_version": "1.2",
+    "statuses": {
+      "accept": "recorded",
+      "reject": "recorded",
+      "override": "pending_review",
+      "escalate": "pending_review"
+    }
+  }
+}

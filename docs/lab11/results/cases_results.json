@@ -14,20 +14,26 @@
     "config": "1.0"
   },
   "feedback_example": {
-    "request_id": "8fcd379ea69a447984ddc5af2b1f5a02",
-    "received_at": "2026-12-02T18:05:57Z",
+    "kind": "feedback",
+    "record_version": "2.0",
+    "event_id": "fb_61ff28c92053",
+    "item_id": "rv_4359afdcf584",
+    "request_id": "ab9b1cedfc55410a950c02e82021bcc0",
+    "incident_id": "I000004",
+    "received_at": "2026-12-02T19:40:23Z",
+    "actor": "sre_demo",
+    "actor_role": "on_call_engineer",
+    "action": "override",
+    "status": "pending_review",
+    "proposed": {
+      "severity": "P3"
+    },
+    "note": "проверено вручную",
     "request_hash": "696d5baee8ce8c0a840634bc8b4e4f31d19d3ff95247dc9fd813cdfedf71aefb",
     "prediction": {
       "severity": "P2",
       "service": "bss",
       "root_cause": "capacity"
-    },
-    "decision": {
-      "action": "override",
-      "proposed": {
-        "severity": "P3"
-      },
-      "note": "проверено вручную"
     },
     "model_versions": {
       "alpha": "1.0",
@@ -39,11 +45,17 @@
       "prompt_template": null,
       "config": "1.0"
     },
-    "latency_ms": 2.237
+    "knowledge": {
+      "version": "1.0",
+      "digest": "8eb83ff5a65b3d3bd1017425789aa25c4b7cdc2364ca4187219e2284a3740c73"
+    },
+    "latency_ms": 1.947,
+    "model_updated": false,
+    "data_version_changed": false
   },
   "summary": {
-    "total": 19,
-    "passed": 19,
+    "total": 31,
+    "passed": 31,
     "failed": []
   },
   "cases": [
@@ -79,7 +91,8 @@
         "summary": "HTTP 200, status ok, severity P2, service bss, root_cause capacity, похожих 3"
       },
       "response": {
-        "request_id": "c87a4bbd60944860b35478609e9302f6",
+        "request_id": "822eb541de994bd8864d9cab915e18cd",
+        "contract_version": "1.1",
         "input": {
           "char_len": 195,
           "token_count": 28,
@@ -101,19 +114,90 @@
         "human_decision_required": true,
         "disclaimer": "score — косинусное сходство TF-IDF, а не вероятность правильной метки и не подтверждение прав на текст; метка носит рекомендательный характер, решение принимает инженер",
         "status": "ok",
+        "knowledge": {
+          "version": "1.0",
+          "contract_version": "1.1",
+          "digest": "8eb83ff5a65b3d3bd1017425789aa25c4b7cdc2364ca4187219e2284a3740c73",
+          "admissibility": {
+            "policy": "demo_allowed_only",
+            "rules": [
+              "K-ADM-1",
+              "K-ADM-2",
+              "K-ADM-3",
+              "K-ADM-4"
+            ],
+            "checked": 3,
+            "filtered": 0
+          },
+          "authority": {
+            "severity": {
+              "authority": "rule_confirm",
+              "requires_confirmation": true,
+              "source": "S-GUIDELINE",
+              "measured": {
+                "basis": "impact rule",
+                "coverage": 1.0,
+                "accuracy": 1.0,
+                "ref": "S-METRICS"
+              }
+            },
+            "service": {
+              "authority": "vote_top3",
+              "requires_confirmation": true,
+              "source": "S-METRICS",
+              "measured": {
+                "f1_macro": 0.301274,
+                "loso_f1_macro": 0.087,
+                "ref": "S-METRICS"
+              }
+            },
+            "root_cause": {
+              "authority": "advisory",
+              "requires_confirmation": true,
+              "source": "S-METRICS",
+              "measured": {
+                "f1_macro": 0.266042,
+                "loso_f1_macro": 0.111,
+                "ref": "S-METRICS"
+              },
+              "not_used_for": [
+                "routing",
+                "assignee",
+                "auto_close"
+              ]
+            }
+          }
+        },
         "severity": {
           "label": "P2",
           "basis": "impact_phrase",
+          "authority": "rule_confirm",
           "confidence": null,
           "requires_review": false
         },
         "service": {
           "label": "bss",
           "support": 1.0,
-          "requires_review": false
+          "requires_review": false,
+          "votes": [
+            {
+              "service": "bss",
+              "weight": 0.631603,
+              "support": 1.0
+            }
+          ],
+          "authority": "vote_top3",
+          "source": "vote_top3",
+          "shown_cards": [
+            "I005556",
+            "I005665",
+            "I001370"
+          ]
         },
         "root_cause": {
           "label": "capacity",
+          "source": "classifier",
+          "authority": "advisory",
           "confidence": 0.834337,
           "requires_review": true
         },
@@ -125,7 +209,20 @@
             "root_cause": "capacity",
             "severity": "P3",
             "created_at": "2026-08-14T08:30",
-            "excerpt": "API заказов не держит нагрузку; thread_pool_busy_pct 100 %. Часть заявок пришлось оформить вручную. CI-339913, узел host-krd014."
+            "excerpt": "API заказов не держит нагрузку; thread_pool_busy_pct 100 %. Часть заявок пришлось оформить вручную. CI-339913, узел host-krd014.",
+            "source": {
+              "dataset": "catalogue:train",
+              "split": "train",
+              "rights_status": "demo_allowed",
+              "synthetic": true,
+              "admitted_by": [
+                "K-ADM-1",
+                "K-ADM-2",
+                "K-ADM-3",
+                "K-ADM-4"
+              ],
+              "checked_at": "request"
+            }
           },
           {
             "incident_id": "I005665",
@@ -134,7 +231,20 @@
             "root_cause": "capacity",
             "severity": "P3",
             "created_at": "2026-10-19T23:07",
-            "excerpt": "API заказов не держит нагрузку; thread_pool_busy_pct 100 %. Часть заявок пришлось оформить вручную. CI-333428, узел host-khv084."
+            "excerpt": "API заказов не держит нагрузку; thread_pool_busy_pct 100 %. Часть заявок пришлось оформить вручную. CI-333428, узел host-khv084.",
+            "source": {
+              "dataset": "catalogue:train",
+              "split": "train",
+              "rights_status": "demo_allowed",
+              "synthetic": true,
+              "admitted_by": [
+                "K-ADM-1",
+                "K-ADM-2",
+                "K-ADM-3",
+                "K-ADM-4"
+              ],
+              "checked_at": "request"
+            }
           },
           {
             "incident_id": "I001370",
@@ -143,14 +253,55 @@
             "root_cause": "capacity",
             "severity": "P3",
             "created_at": "2026-10-06T14:50",
-            "excerpt": "API заказов не держит нагрузку; order_api_p95_ms 8 770 мс. Часть заявок пришлось оформить вручную. CI-338424, узел host-kzn164."
+            "excerpt": "API заказов не держит нагрузку; order_api_p95_ms 8 770 мс. Часть заявок пришлось оформить вручную. CI-338424, узел host-kzn164.",
+            "source": {
+              "dataset": "catalogue:train",
+              "split": "train",
+              "rights_status": "demo_allowed",
+              "synthetic": true,
+              "admitted_by": [
+                "K-ADM-1",
+                "K-ADM-2",
+                "K-ADM-3",
+                "K-ADM-4"
+              ],
+              "checked_at": "request"
+            }
           }
         ],
+        "routing": {
+          "group": "Бизнес-системы",
+          "assignee_role": "on_call_engineer",
+          "escalation_role": "incident_manager",
+          "sla_minutes": 30,
+          "released": true,
+          "basis": "ownership_map",
+          "hold_reasons": []
+        },
+        "review": {
+          "priority": "normal",
+          "reasons": [
+            "root_cause_advisory"
+          ],
+          "submitter_roles": [
+            "on_call_engineer",
+            "l2_support"
+          ],
+          "approver_roles": [
+            "incident_manager"
+          ],
+          "approval_required_for": [
+            "override",
+            "escalate"
+          ],
+          "self_approval": false,
+          "patch_target_version": "1.2"
+        },
         "review_reasons": [
-          "root_cause_always_review"
+          "root_cause_advisory"
         ],
         "degraded": [],
-        "latency_ms": 18.774
+        "latency_ms": 18.061
       },
       "passed": true,
       "problems": []
@@ -184,7 +335,8 @@
         "summary": "HTTP 200, status ok, severity P3, service database, root_cause capacity, похожих 3"
       },
       "response": {
-        "request_id": "63d94f1eb5c44ee5a1b40d1fd8cba48e",
+        "request_id": "e4c6ef005bc54f7fb68cc69943afa8a8",
+        "contract_version": "1.1",
         "input": {
           "char_len": 182,
           "token_count": 25,
@@ -204,19 +356,90 @@
         "human_decision_required": true,
         "disclaimer": "score — косинусное сходство TF-IDF, а не вероятность правильной метки и не подтверждение прав на текст; метка носит рекомендательный характер, решение принимает инженер",
         "status": "ok",
+        "knowledge": {
+          "version": "1.0",
+          "contract_version": "1.1",
+          "digest": "8eb83ff5a65b3d3bd1017425789aa25c4b7cdc2364ca4187219e2284a3740c73",
+          "admissibility": {
+            "policy": "demo_allowed_only",
+            "rules": [
+              "K-ADM-1",
+              "K-ADM-2",
+              "K-ADM-3",
+              "K-ADM-4"
+            ],
+            "checked": 3,
+            "filtered": 0
+          },
+          "authority": {
+            "severity": {
+              "authority": "rule_confirm",
+              "requires_confirmation": true,
+              "source": "S-GUIDELINE",
+              "measured": {
+                "basis": "impact rule",
+                "coverage": 1.0,
+                "accuracy": 1.0,
+                "ref": "S-METRICS"
+              }
+            },
+            "service": {
+              "authority": "vote_top3",
+              "requires_confirmation": true,
+              "source": "S-METRICS",
+              "measured": {
+                "f1_macro": 0.301274,
+                "loso_f1_macro": 0.087,
+                "ref": "S-METRICS"
+              }
+            },
+            "root_cause": {
+              "authority": "advisory",
+              "requires_confirmation": true,
+              "source": "S-METRICS",
+              "measured": {
+                "f1_macro": 0.266042,
+                "loso_f1_macro": 0.111,
+                "ref": "S-METRICS"
+              },
+              "not_used_for": [
+                "routing",
+                "assignee",
+                "auto_close"
+              ]
+            }
+          }
+        },
         "severity": {
           "label": "P3",
           "basis": "classifier",
+          "authority": "rule_confirm",
           "confidence": 0.804306,
           "requires_review": true
         },
         "service": {
           "label": "database",
           "support": 1.0,
-          "requires_review": false
+          "requires_review": false,
+          "votes": [
+            {
+              "service": "database",
+              "weight": 0.695822,
+              "support": 1.0
+            }
+          ],
+          "authority": "vote_top3",
+          "source": "vote_top3",
+          "shown_cards": [
+            "I000162",
+            "I002153",
+            "I002536"
+          ]
         },
         "root_cause": {
           "label": "capacity",
+          "source": "classifier",
+          "authority": "advisory",
           "confidence": 0.558134,
           "requires_review": true
         },
@@ -228,7 +451,20 @@
             "root_cause": "hardware",
             "severity": "P3",
             "created_at": "2026-09-19T02:07",
-            "excerpt": "Растёт задержка ввода-вывода на массиве; raid_degraded_disks 2 шт. Часть запросов деградировала до секунд. CI-262413, узел host-msk195."
+            "excerpt": "Растёт задержка ввода-вывода на массиве; raid_degraded_disks 2 шт. Часть запросов деградировала до секунд. CI-262413, узел host-msk195.",
+            "source": {
+              "dataset": "catalogue:train",
+              "split": "train",
+              "rights_status": "demo_allowed",
+              "synthetic": true,
+              "admitted_by": [
+                "K-ADM-1",
+                "K-ADM-2",
+                "K-ADM-3",
+                "K-ADM-4"
+              ],
+              "checked_at": "request"
+            }
           },
           {
             "incident_id": "I002153",
@@ -237,7 +473,20 @@
             "root_cause": "hardware",
             "severity": "P3",
             "created_at": "2026-08-10T20:49",
-            "excerpt": "Растёт задержка ввода-вывода на массиве; raid_degraded_disks 2 шт. Часть запросов деградировала до секунд. CI-262523, узел host-nsk090."
+            "excerpt": "Растёт задержка ввода-вывода на массиве; raid_degraded_disks 2 шт. Часть запросов деградировала до секунд. CI-262523, узел host-nsk090.",
+            "source": {
+              "dataset": "catalogue:train",
+              "split": "train",
+              "rights_status": "demo_allowed",
+              "synthetic": true,
+              "admitted_by": [
+                "K-ADM-1",
+                "K-ADM-2",
+                "K-ADM-3",
+                "K-ADM-4"
+              ],
+              "checked_at": "request"
+            }
           },
           {
             "incident_id": "I002536",
@@ -246,15 +495,64 @@
             "root_cause": "hardware",
             "severity": "P3",
             "created_at": "2026-09-14T02:59",
-            "excerpt": "Растёт задержка ввода-вывода на массиве; raid_degraded_disks 2 шт. Часть запросов деградировала до секунд. CI-266068, узел host-msk052."
+            "excerpt": "Растёт задержка ввода-вывода на массиве; raid_degraded_disks 2 шт. Часть запросов деградировала до секунд. CI-266068, узел host-msk052.",
+            "source": {
+              "dataset": "catalogue:train",
+              "split": "train",
+              "rights_status": "demo_allowed",
+              "synthetic": true,
+              "admitted_by": [
+                "K-ADM-1",
+                "K-ADM-2",
+                "K-ADM-3",
+                "K-ADM-4"
+              ],
+              "checked_at": "request"
+            }
           }
         ],
+        "routing": {
+          "group": null,
+          "assignee_role": "incident_manager",
+          "escalation_role": "incident_manager",
+          "sla_minutes": 20,
+          "released": false,
+          "basis": "held",
+          "hold_reasons": [
+            {
+              "rule_id": "K-HOLD-3",
+              "reason": "критичность поставлена классификатором: правило последствия не сработало",
+              "role": "incident_manager",
+              "sla_minutes": 20
+            }
+          ]
+        },
+        "review": {
+          "priority": "blocking",
+          "reasons": [
+            "severity_from_classifier",
+            "root_cause_advisory"
+          ],
+          "submitter_roles": [
+            "on_call_engineer",
+            "l2_support"
+          ],
+          "approver_roles": [
+            "incident_manager"
+          ],
+          "approval_required_for": [
+            "override",
+            "escalate"
+          ],
+          "self_approval": false,
+          "patch_target_version": "1.2"
+        },
         "review_reasons": [
           "severity_from_classifier",
-          "root_cause_always_review"
+          "root_cause_advisory"
         ],
         "degraded": [],
-        "latency_ms": 2.353
+        "latency_ms": 2.076
       },
       "passed": true,
       "problems": []
@@ -288,7 +586,8 @@
         "summary": "HTTP 200, status ok, severity P2, service transport, root_cause capacity, похожих 3"
       },
       "response": {
-        "request_id": "d8f82272816742b29afdd02e1495eff0",
+        "request_id": "db9216f8cff04ca4816a4d9262e0ccd7",
+        "contract_version": "1.1",
         "input": {
           "char_len": 156,
           "token_count": 29,
@@ -308,19 +607,90 @@
         "human_decision_required": true,
         "disclaimer": "score — косинусное сходство TF-IDF, а не вероятность правильной метки и не подтверждение прав на текст; метка носит рекомендательный характер, решение принимает инженер",
         "status": "ok",
+        "knowledge": {
+          "version": "1.0",
+          "contract_version": "1.1",
+          "digest": "8eb83ff5a65b3d3bd1017425789aa25c4b7cdc2364ca4187219e2284a3740c73",
+          "admissibility": {
+            "policy": "demo_allowed_only",
+            "rules": [
+              "K-ADM-1",
+              "K-ADM-2",
+              "K-ADM-3",
+              "K-ADM-4"
+            ],
+            "checked": 3,
+            "filtered": 0
+          },
+          "authority": {
+            "severity": {
+              "authority": "rule_confirm",
+              "requires_confirmation": true,
+              "source": "S-GUIDELINE",
+              "measured": {
+                "basis": "impact rule",
+                "coverage": 1.0,
+                "accuracy": 1.0,
+                "ref": "S-METRICS"
+              }
+            },
+            "service": {
+              "authority": "vote_top3",
+              "requires_confirmation": true,
+              "source": "S-METRICS",
+              "measured": {
+                "f1_macro": 0.301274,
+                "loso_f1_macro": 0.087,
+                "ref": "S-METRICS"
+              }
+            },
+            "root_cause": {
+              "authority": "advisory",
+              "requires_confirmation": true,
+              "source": "S-METRICS",
+              "measured": {
+                "f1_macro": 0.266042,
+                "loso_f1_macro": 0.111,
+                "ref": "S-METRICS"
+              },
+              "not_used_for": [
+                "routing",
+                "assignee",
+                "auto_close"
+              ]
+            }
+          }
+        },
         "severity": {
           "label": "P2",
           "basis": "impact_phrase",
+          "authority": "rule_confirm",
           "confidence": null,
           "requires_review": false
         },
         "service": {
           "label": "transport",
           "support": 1.0,
-          "requires_review": false
+          "requires_review": false,
+          "votes": [
+            {
+              "service": "transport",
+              "weight": 0.904925,
+              "support": 1.0
+            }
+          ],
+          "authority": "vote_top3",
+          "source": "vote_top3",
+          "shown_cards": [
+            "I002713",
+            "I002730",
+            "I002998"
+          ]
         },
         "root_cause": {
           "label": "capacity",
+          "source": "classifier",
+          "authority": "advisory",
           "confidence": 0.599696,
           "requires_review": true
         },
@@ -332,7 +702,20 @@
             "root_cause": "capacity",
             "severity": "P2",
             "created_at": "2026-11-17T12:06",
-            "excerpt": "FIB table has reached its limit on the aggregation switch. prefix_count is 3 541 016 against threshold 2 400 000. New prefixes are rejected "
+            "excerpt": "FIB table has reached its limit on the aggregation switch. prefix_count is 3 541 016 against threshold 2 400 000. New prefixes are rejected ",
+            "source": {
+              "dataset": "catalogue:train",
+              "split": "train",
+              "rights_status": "demo_allowed",
+              "synthetic": true,
+              "admitted_by": [
+                "K-ADM-1",
+                "K-ADM-2",
+                "K-ADM-3",
+                "K-ADM-4"
+              ],
+              "checked_at": "request"
+            }
           },
           {
             "incident_id": "I002730",
@@ -341,7 +724,20 @@
             "root_cause": "capacity",
             "severity": "P2",
             "created_at": "2026-10-04T19:12",
-            "excerpt": "FIB table has reached its limit on the aggregation switch. prefix_count is 3 402 443 against threshold 2 400 000. New prefixes are rejected "
+            "excerpt": "FIB table has reached its limit on the aggregation switch. prefix_count is 3 402 443 against threshold 2 400 000. New prefixes are rejected ",
+            "source": {
+              "dataset": "catalogue:train",
+              "split": "train",
+              "rights_status": "demo_allowed",
+              "synthetic": true,
+              "admitted_by": [
+                "K-ADM-1",
+                "K-ADM-2",
+                "K-ADM-3",
+                "K-ADM-4"
+              ],
+              "checked_at": "request"
+            }
           },
           {
             "incident_id": "I002998",
@@ -350,14 +746,55 @@
             "root_cause": "capacity",
             "severity": "P2",
             "created_at": "2026-11-19T07:15",
-            "excerpt": "FIB table has reached its limit on the aggregation switch. prefix_count is 3 548 623 against threshold 2 400 000. New prefixes are rejected "
+            "excerpt": "FIB table has reached its limit on the aggregation switch. prefix_count is 3 548 623 against threshold 2 400 000. New prefixes are rejected ",
+            "source": {
+              "dataset": "catalogue:train",
+              "split": "train",
+              "rights_status": "demo_allowed",
+              "synthetic": true,
+              "admitted_by": [
+                "K-ADM-1",
+                "K-ADM-2",
+                "K-ADM-3",
+                "K-ADM-4"
+              ],
+              "checked_at": "request"
+            }
           }
         ],
+        "routing": {
+          "group": "Сеть",
+          "assignee_role": "on_call_engineer",
+          "escalation_role": "incident_manager",
+          "sla_minutes": 15,
+          "released": true,
+          "basis": "ownership_map",
+          "hold_reasons": []
+        },
+        "review": {
+          "priority": "normal",
+          "reasons": [
+            "root_cause_advisory"
+          ],
+          "submitter_roles": [
+            "on_call_engineer",
+            "l2_support"
+          ],
+          "approver_roles": [
+            "incident_manager"
+          ],
+          "approval_required_for": [
+            "override",
+            "escalate"
+          ],
+          "self_approval": false,
+          "patch_target_version": "1.2"
+        },
         "review_reasons": [
-          "root_cause_always_review"
+          "root_cause_advisory"
         ],
         "degraded": [],
-        "latency_ms": 1.746
+        "latency_ms": 1.678
       },
       "passed": true,
       "problems": []
@@ -389,7 +826,8 @@
         "summary": "HTTP 200, status no_matches, похожих 0"
       },
       "response": {
-        "request_id": "e2e7a2b290db43d7bac2f53fd632cce8",
+        "request_id": "b084e882e9ec4df6b1fb116d5a48591f",
+        "contract_version": "1.1",
         "input": {
           "char_len": 106,
           "token_count": 13,
@@ -409,15 +847,104 @@
         "human_decision_required": true,
         "disclaimer": "score — косинусное сходство TF-IDF, а не вероятность правильной метки и не подтверждение прав на текст; метка носит рекомендательный характер, решение принимает инженер",
         "status": "no_matches",
+        "knowledge": {
+          "version": "1.0",
+          "contract_version": "1.1",
+          "digest": "8eb83ff5a65b3d3bd1017425789aa25c4b7cdc2364ca4187219e2284a3740c73",
+          "admissibility": {
+            "policy": "demo_allowed_only",
+            "rules": [
+              "K-ADM-1",
+              "K-ADM-2",
+              "K-ADM-3",
+              "K-ADM-4"
+            ],
+            "checked": 0,
+            "filtered": 0
+          },
+          "authority": {
+            "severity": {
+              "authority": "rule_confirm",
+              "requires_confirmation": true,
+              "source": "S-GUIDELINE",
+              "measured": {
+                "basis": "impact rule",
+                "coverage": 1.0,
+                "accuracy": 1.0,
+                "ref": "S-METRICS"
+              }
+            },
+            "service": {
+              "authority": "vote_top3",
+              "requires_confirmation": true,
+              "source": "S-METRICS",
+              "measured": {
+                "f1_macro": 0.301274,
+                "loso_f1_macro": 0.087,
+                "ref": "S-METRICS"
+              }
+            },
+            "root_cause": {
+              "authority": "advisory",
+              "requires_confirmation": true,
+              "source": "S-METRICS",
+              "measured": {
+                "f1_macro": 0.266042,
+                "loso_f1_macro": 0.111,
+                "ref": "S-METRICS"
+              },
+              "not_used_for": [
+                "routing",
+                "assignee",
+                "auto_close"
+              ]
+            }
+          }
+        },
         "severity": null,
         "service": null,
         "root_cause": null,
         "similar_incidents": [],
+        "routing": {
+          "group": null,
+          "assignee_role": "incident_manager",
+          "escalation_role": "incident_manager",
+          "sla_minutes": 30,
+          "released": false,
+          "basis": "held",
+          "hold_reasons": [
+            {
+              "rule_id": "K-HOLD-1",
+              "reason": "нет проверенных карточек: ответ не на чем основать",
+              "role": "incident_manager",
+              "sla_minutes": 30
+            }
+          ]
+        },
+        "review": {
+          "priority": "blocking",
+          "reasons": [
+            "no_matches"
+          ],
+          "submitter_roles": [
+            "on_call_engineer",
+            "l2_support"
+          ],
+          "approver_roles": [
+            "incident_manager"
+          ],
+          "approval_required_for": [
+            "override",
+            "escalate"
+          ],
+          "self_approval": false,
+          "patch_target_version": "1.2"
+        },
         "review_reasons": [
           "no_matches"
         ],
         "degraded": [],
-        "latency_ms": 0.583
+        "latency_ms": 0.485
       },
       "passed": true,
       "problems": []
@@ -450,7 +977,7 @@
         "status": "error",
         "error": "description_required",
         "message": "description не может быть пустым",
-        "request_id": "1fa3217d95eb4bfabb27fecd5d26b655"
+        "request_id": "df933d0119384df4b2c8ee73bdc8c712"
       },
       "passed": true,
       "problems": []
@@ -483,7 +1010,7 @@
         "status": "error",
         "error": "too_short",
         "message": "в запросе 2 слов, нужно не меньше 5",
-        "request_id": "2264f56ca6b4490ab23746f310322f83"
+        "request_id": "86e099966f7340119e44754de94390a2"
       },
       "passed": true,
       "problems": []
@@ -516,7 +1043,7 @@
         "status": "error",
         "error": "too_long",
         "message": "запрос длиннее 4000 символов; текст не обрезается",
-        "request_id": "dbafdf672b644242ba643944dc0f265b"
+        "request_id": "c9220ed9c3bf4e6bb5f3790a3097ff32"
       },
       "passed": true,
       "problems": []
@@ -549,7 +1076,7 @@
         "status": "error",
         "error": "field_must_be_string",
         "message": "description должен быть строкой",
-        "request_id": "6068a565fa014ce38cdd1ff51e3e4cfe"
+        "request_id": "aea61d99aa4842c082251f60643fbd90"
       },
       "passed": true,
       "problems": []
@@ -580,7 +1107,7 @@
         "status": "error",
         "error": "object_required",
         "message": "тело должно быть JSON-объектом",
-        "request_id": "19dba7bdfd4d458fa1ff652d1e7823d6"
+        "request_id": "221eaf63e19d445f8cc0a7630c3da038"
       },
       "passed": true,
       "problems": []
@@ -614,7 +1141,7 @@
         "status": "error",
         "error": "unexpected_field",
         "message": "лишнее поле priority",
-        "request_id": "8cecfa17cdc748bda7553304f1decc16"
+        "request_id": "3413f415780b43b59c81ed29b61eb0fd"
       },
       "passed": true,
       "problems": []
@@ -645,7 +1172,7 @@
         "status": "error",
         "error": "invalid_json",
         "message": "тело не разбирается как JSON",
-        "request_id": "d5549f0279114b2ebab416bdc797b68e"
+        "request_id": "726d363e28d74741b80585f468fde280"
       },
       "passed": true,
       "problems": []
@@ -676,7 +1203,7 @@
         "status": "error",
         "error": "unsupported_media_type",
         "message": "нужен Content-Type: application/json",
-        "request_id": "5eec9a3d0937475894f6b6f73822d9be"
+        "request_id": "5b904aeca02f49ba86a165b7cfb5f664"
       },
       "passed": true,
       "problems": []
@@ -707,7 +1234,7 @@
         "status": "error",
         "error": "body_too_large",
         "message": "тело больше 65536 байт",
-        "request_id": "6aa7fe4e3d8e481d8f51c52198bf581e"
+        "request_id": "e70fa936dce24cb2a3a14c50fdbe4887"
       },
       "passed": true,
       "problems": []
@@ -738,7 +1265,7 @@
         "status": "error",
         "error": "not_found",
         "message": "Not Found",
-        "request_id": "7db8975c58b74422a9af080d30d252d7"
+        "request_id": "4da7dc2dc5804c7c9160c6b370f3b443"
       },
       "passed": true,
       "problems": []
@@ -775,7 +1302,8 @@
         "summary": "HTTP 200, status fallback, похожих 3"
       },
       "response": {
-        "request_id": "a881cbe06cfd46ab96bf2577f58c2514",
+        "request_id": "8da6712f8ef54f56bce64b26258d7fb3",
+        "contract_version": "1.1",
         "input": {
           "char_len": 195,
           "token_count": 28,
@@ -797,6 +1325,60 @@
         "human_decision_required": true,
         "disclaimer": "score — косинусное сходство TF-IDF, а не вероятность правильной метки и не подтверждение прав на текст; метка носит рекомендательный характер, решение принимает инженер",
         "status": "fallback",
+        "knowledge": {
+          "version": "1.0",
+          "contract_version": "1.1",
+          "digest": "8eb83ff5a65b3d3bd1017425789aa25c4b7cdc2364ca4187219e2284a3740c73",
+          "admissibility": {
+            "policy": "demo_allowed_only",
+            "rules": [
+              "K-ADM-1",
+              "K-ADM-2",
+              "K-ADM-3",
+              "K-ADM-4"
+            ],
+            "checked": 3,
+            "filtered": 0
+          },
+          "authority": {
+            "severity": {
+              "authority": "rule_confirm",
+              "requires_confirmation": true,
+              "source": "S-GUIDELINE",
+              "measured": {
+                "basis": "impact rule",
+                "coverage": 1.0,
+                "accuracy": 1.0,
+                "ref": "S-METRICS"
+              }
+            },
+            "service": {
+              "authority": "vote_top3",
+              "requires_confirmation": true,
+              "source": "S-METRICS",
+              "measured": {
+                "f1_macro": 0.301274,
+                "loso_f1_macro": 0.087,
+                "ref": "S-METRICS"
+              }
+            },
+            "root_cause": {
+              "authority": "advisory",
+              "requires_confirmation": true,
+              "source": "S-METRICS",
+              "measured": {
+                "f1_macro": 0.266042,
+                "loso_f1_macro": 0.111,
+                "ref": "S-METRICS"
+              },
+              "not_used_for": [
+                "routing",
+                "assignee",
+                "auto_close"
+              ]
+            }
+          }
+        },
         "severity": null,
         "service": null,
         "root_cause": null,
@@ -808,7 +1390,20 @@
             "root_cause": "capacity",
             "severity": "P3",
             "created_at": "2026-08-14T08:30",
-            "excerpt": "API заказов не держит нагрузку; thread_pool_busy_pct 100 %. Часть заявок пришлось оформить вручную. CI-339913, узел host-krd014."
+            "excerpt": "API заказов не держит нагрузку; thread_pool_busy_pct 100 %. Часть заявок пришлось оформить вручную. CI-339913, узел host-krd014.",
+            "source": {
+              "dataset": "catalogue:train",
+              "split": "train",
+              "rights_status": "demo_allowed",
+              "synthetic": true,
+              "admitted_by": [
+                "K-ADM-1",
+                "K-ADM-2",
+                "K-ADM-3",
+                "K-ADM-4"
+              ],
+              "checked_at": "request"
+            }
           },
           {
             "incident_id": "I005665",
@@ -817,7 +1412,20 @@
             "root_cause": "capacity",
             "severity": "P3",
             "created_at": "2026-10-19T23:07",
-            "excerpt": "API заказов не держит нагрузку; thread_pool_busy_pct 100 %. Часть заявок пришлось оформить вручную. CI-333428, узел host-khv084."
+            "excerpt": "API заказов не держит нагрузку; thread_pool_busy_pct 100 %. Часть заявок пришлось оформить вручную. CI-333428, узел host-khv084.",
+            "source": {
+              "dataset": "catalogue:train",
+              "split": "train",
+              "rights_status": "demo_allowed",
+              "synthetic": true,
+              "admitted_by": [
+                "K-ADM-1",
+                "K-ADM-2",
+                "K-ADM-3",
+                "K-ADM-4"
+              ],
+              "checked_at": "request"
+            }
           },
           {
             "incident_id": "I001370",
@@ -826,34 +1434,85 @@
             "root_cause": "capacity",
             "severity": "P3",
             "created_at": "2026-10-06T14:50",
-            "excerpt": "API заказов не держит нагрузку; order_api_p95_ms 8 770 мс. Часть заявок пришлось оформить вручную. CI-338424, узел host-kzn164."
+            "excerpt": "API заказов не держит нагрузку; order_api_p95_ms 8 770 мс. Часть заявок пришлось оформить вручную. CI-338424, узел host-kzn164.",
+            "source": {
+              "dataset": "catalogue:train",
+              "split": "train",
+              "rights_status": "demo_allowed",
+              "synthetic": true,
+              "admitted_by": [
+                "K-ADM-1",
+                "K-ADM-2",
+                "K-ADM-3",
+                "K-ADM-4"
+              ],
+              "checked_at": "request"
+            }
           }
         ],
+        "routing": {
+          "group": null,
+          "assignee_role": "incident_manager",
+          "escalation_role": "incident_manager",
+          "sla_minutes": 30,
+          "released": false,
+          "basis": "held",
+          "hold_reasons": [
+            {
+              "rule_id": "K-HOLD-2",
+              "reason": "метки недоступны, показан только поиск",
+              "role": "incident_manager",
+              "sla_minutes": 30
+            }
+          ]
+        },
+        "review": {
+          "priority": "blocking",
+          "reasons": [
+            "labels_unavailable"
+          ],
+          "submitter_roles": [
+            "on_call_engineer",
+            "l2_support"
+          ],
+          "approver_roles": [
+            "incident_manager"
+          ],
+          "approval_required_for": [
+            "override",
+            "escalate"
+          ],
+          "self_approval": false,
+          "patch_target_version": "1.2"
+        },
         "review_reasons": [
           "labels_unavailable"
         ],
         "degraded": [
           "labels_unavailable"
         ],
-        "latency_ms": 2.292
+        "latency_ms": 1.996
       },
       "passed": true,
       "problems": []
     },
     {
       "case": "feedback_override",
-      "why": "Журнал обратной связи: дописывание без текста запроса",
+      "why": "Обратная связь: правка и эскалация уходят в очередь, остальное пишется как решение инженера",
       "target": "main",
       "request": {
         "method": "POST",
         "path": "/feedback",
         "payload": {
-          "request_id": "8fcd379ea69a447984ddc5af2b1f5a02",
+          "request_id": "ab9b1cedfc55410a950c02e82021bcc0",
           "action": "override",
           "proposed": {
             "severity": "P3"
           },
-          "note": "проверено вручную"
+          "note": "проверено вручную",
+          "actor": "sre_demo",
+          "actor_role": "on_call_engineer",
+          "incident_id": "I000004"
         }
       },
       "expected": {
@@ -862,29 +1521,39 @@
       },
       "actual": {
         "http_status": 200,
-        "status": "recorded",
+        "status": "pending_review",
         "error": null,
-        "summary": "HTTP 200, status recorded"
+        "summary": "HTTP 200, status pending_review"
       },
       "response": {
-        "status": "recorded",
-        "request_id": "8fcd379ea69a447984ddc5af2b1f5a02",
-        "received_at": "2026-12-02T18:05:57Z",
+        "status": "pending_review",
+        "request_id": "ab9b1cedfc55410a950c02e82021bcc0",
+        "item_id": "rv_4359afdcf584",
+        "actor_role": "on_call_engineer",
+        "received_at": "2026-12-02T19:40:23Z",
+        "model_updated": false,
+        "data_version_changed": false,
         "record": {
-          "request_id": "8fcd379ea69a447984ddc5af2b1f5a02",
-          "received_at": "2026-12-02T18:05:57Z",
+          "kind": "feedback",
+          "record_version": "2.0",
+          "event_id": "fb_61ff28c92053",
+          "item_id": "rv_4359afdcf584",
+          "request_id": "ab9b1cedfc55410a950c02e82021bcc0",
+          "incident_id": "I000004",
+          "received_at": "2026-12-02T19:40:23Z",
+          "actor": "sre_demo",
+          "actor_role": "on_call_engineer",
+          "action": "override",
+          "status": "pending_review",
+          "proposed": {
+            "severity": "P3"
+          },
+          "note": "проверено вручную",
           "request_hash": "696d5baee8ce8c0a840634bc8b4e4f31d19d3ff95247dc9fd813cdfedf71aefb",
           "prediction": {
             "severity": "P2",
             "service": "bss",
             "root_cause": "capacity"
-          },
-          "decision": {
-            "action": "override",
-            "proposed": {
-              "severity": "P3"
-            },
-            "note": "проверено вручную"
           },
           "model_versions": {
             "alpha": "1.0",
@@ -896,15 +1565,124 @@
             "prompt_template": null,
             "config": "1.0"
           },
-          "latency_ms": 2.237
+          "knowledge": {
+            "version": "1.0",
+            "digest": "8eb83ff5a65b3d3bd1017425789aa25c4b7cdc2364ca4187219e2284a3740c73"
+          },
+          "latency_ms": 1.947,
+          "model_updated": false,
+          "data_version_changed": false
         }
       },
       "passed": true,
       "problems": []
     },
     {
+      "case": "feedback_override_without_actor",
+      "why": "Обратная связь: правка и эскалация уходят в очередь, остальное пишется как решение инженера",
+      "target": "main",
+      "request": {
+        "method": "POST",
+        "path": "/feedback",
+        "payload": {
+          "request_id": "ab9b1cedfc55410a950c02e82021bcc0",
+          "action": "override",
+          "proposed": {
+            "severity": "P3"
+          }
+        }
+      },
+      "expected": {
+        "http_status": 422,
+        "error": "actor_required"
+      },
+      "actual": {
+        "http_status": 422,
+        "status": "error",
+        "error": "actor_required",
+        "summary": "HTTP 422, actor_required"
+      },
+      "response": {
+        "status": "error",
+        "error": "actor_required",
+        "message": "для правки и эскалации нужны actor и actor_role: у элемента очереди должен быть автор",
+        "request_id": "500152851676456f94d5b2ed9405ad89"
+      },
+      "passed": true,
+      "problems": []
+    },
+    {
+      "case": "feedback_override_without_proposed",
+      "why": "Обратная связь: правка и эскалация уходят в очередь, остальное пишется как решение инженера",
+      "target": "main",
+      "request": {
+        "method": "POST",
+        "path": "/feedback",
+        "payload": {
+          "request_id": "ab9b1cedfc55410a950c02e82021bcc0",
+          "action": "override",
+          "actor": "sre_demo",
+          "actor_role": "on_call_engineer"
+        }
+      },
+      "expected": {
+        "http_status": 422,
+        "error": "proposed_required"
+      },
+      "actual": {
+        "http_status": 422,
+        "status": "error",
+        "error": "proposed_required",
+        "summary": "HTTP 422, proposed_required"
+      },
+      "response": {
+        "status": "error",
+        "error": "proposed_required",
+        "message": "для правки нужен proposed: без новых меток правка ничем не отличается от эскалации",
+        "request_id": "9c0fbd4e9ae14455bcba941d3f88b439"
+      },
+      "passed": true,
+      "problems": []
+    },
+    {
+      "case": "feedback_proposed_on_accept",
+      "why": "Обратная связь: правка и эскалация уходят в очередь, остальное пишется как решение инженера",
+      "target": "main",
+      "request": {
+        "method": "POST",
+        "path": "/feedback",
+        "payload": {
+          "request_id": "ab9b1cedfc55410a950c02e82021bcc0",
+          "action": "accept",
+          "proposed": {
+            "service": "billing"
+          },
+          "actor": "sre_demo",
+          "actor_role": "on_call_engineer"
+        }
+      },
+      "expected": {
+        "http_status": 422,
+        "error": "proposed_not_allowed"
+      },
+      "actual": {
+        "http_status": 422,
+        "status": "error",
+        "error": "proposed_not_allowed",
+        "summary": "HTTP 422, proposed_not_allowed"
+      },
+      "response": {
+        "status": "error",
+        "error": "proposed_not_allowed",
+        "message": "proposed допустим только для override, а не для accept: иначе правка обошла бы рассмотрение",
+        "request_id": "ddd0163391f746c783ba3fdf55302f4e"
+      },
+      "passed": true,
+      "problems": []
+    },
+    {
       "case": "feedback_unknown_id",
-      "why": "Журнал обратной связи: дописывание без текста запроса",
+      "why": "Обратная связь: правка и эскалация уходят в очередь, остальное пишется как решение инженера",
       "target": "main",
       "request": {
         "method": "POST",
@@ -928,20 +1706,20 @@
         "status": "error",
         "error": "unknown_request_id",
         "message": "request_id неизвестен: ответ старше перезапуска или не выдавался этим сервисом",
-        "request_id": "07968f5903e448659b6232c0768c29de"
+        "request_id": "8f68354f9f9e419b87a18d0ee6dfba42"
       },
       "passed": true,
       "problems": []
     },
     {
       "case": "feedback_invalid_action",
-      "why": "Журнал обратной связи: дописывание без текста запроса",
+      "why": "Обратная связь: правка и эскалация уходят в очередь, остальное пишется как решение инженера",
       "target": "main",
       "request": {
         "method": "POST",
         "path": "/feedback",
         "payload": {
-          "request_id": "8fcd379ea69a447984ddc5af2b1f5a02",
+          "request_id": "ab9b1cedfc55410a950c02e82021bcc0",
           "action": "approve"
         }
       },
@@ -958,25 +1736,27 @@
       "response": {
         "status": "error",
         "error": "invalid_action",
-        "message": "action должна быть одной из ['accept', 'override', 'reject']",
-        "request_id": "8077621115bc49218c59ad1aec4fdff9"
+        "message": "action должна быть одной из ['accept', 'override', 'reject', 'escalate']",
+        "request_id": "daae0a28a2e4448082003542998e0715"
       },
       "passed": true,
       "problems": []
     },
     {
       "case": "feedback_invalid_label",
-      "why": "Журнал обратной связи: дописывание без текста запроса",
+      "why": "Обратная связь: правка и эскалация уходят в очередь, остальное пишется как решение инженера",
       "target": "main",
       "request": {
         "method": "POST",
         "path": "/feedback",
         "payload": {
-          "request_id": "8fcd379ea69a447984ddc5af2b1f5a02",
+          "request_id": "ab9b1cedfc55410a950c02e82021bcc0",
           "action": "override",
           "proposed": {
             "service": "unknown"
-          }
+          },
+          "actor": "sre_demo",
+          "actor_role": "on_call_engineer"
         }
       },
       "expected": {
@@ -993,7 +1773,413 @@
         "status": "error",
         "error": "invalid_proposed",
         "message": "service: значение вне таксономии",
-        "request_id": "d532c85307e64365847743bfe2be801e"
+        "request_id": "5907bf291e674b82917b45646f0dea25"
+      },
+      "passed": true,
+      "problems": []
+    },
+    {
+      "case": "feedback_bad_incident_id",
+      "why": "Обратная связь: правка и эскалация уходят в очередь, остальное пишется как решение инженера",
+      "target": "main",
+      "request": {
+        "method": "POST",
+        "path": "/feedback",
+        "payload": {
+          "request_id": "ab9b1cedfc55410a950c02e82021bcc0",
+          "action": "escalate",
+          "actor": "sre_demo",
+          "actor_role": "on_call_engineer",
+          "incident_id": "42"
+        }
+      },
+      "expected": {
+        "http_status": 422,
+        "error": "incident_id_invalid"
+      },
+      "actual": {
+        "http_status": 422,
+        "status": "error",
+        "error": "incident_id_invalid",
+        "summary": "HTTP 422, incident_id_invalid"
+      },
+      "response": {
+        "status": "error",
+        "error": "incident_id_invalid",
+        "message": "incident_id: ожидается идентификатор вида I000123",
+        "request_id": "10de2265ea1c4a51972d74cd2a0d3ad7"
+      },
+      "passed": true,
+      "problems": []
+    },
+    {
+      "case": "review_queue_pending",
+      "why": "Очередь показывает элемент, созданный правкой инженера",
+      "target": "main",
+      "request": {
+        "method": "GET",
+        "path": "/review/queue",
+        "payload": null
+      },
+      "expected": {
+        "http_status": 200,
+        "status": "ok",
+        "state": "pending_review"
+      },
+      "actual": {
+        "http_status": 200,
+        "status": "ok",
+        "error": null,
+        "summary": "HTTP 200, status ok"
+      },
+      "response": {
+        "status": "ok",
+        "state": "pending_review",
+        "count": 2,
+        "items": [
+          {
+            "event_id": "fb_61ff28c92053",
+            "item_id": "rv_4359afdcf584",
+            "state": "pending_review",
+            "record_version": "2.0",
+            "request_id": "ab9b1cedfc55410a950c02e82021bcc0",
+            "incident_id": "I000004",
+            "actor": "sre_demo",
+            "actor_role": "on_call_engineer",
+            "action": "override",
+            "proposed": {
+              "severity": "P3"
+            },
+            "note": "проверено вручную",
+            "received_at": "2026-12-02T19:40:23Z",
+            "prediction": {
+              "severity": "P2",
+              "service": "bss",
+              "root_cause": "capacity"
+            },
+            "knowledge": {
+              "version": "1.0",
+              "digest": "8eb83ff5a65b3d3bd1017425789aa25c4b7cdc2364ca4187219e2284a3740c73"
+            },
+            "review": null
+          },
+          {
+            "event_id": "fb_9a3a3b36d9f0",
+            "item_id": "rv_28d078c5fafd",
+            "state": "pending_review",
+            "record_version": "2.0",
+            "request_id": "9f12b04903954193b3fec58ffde2798e",
+            "incident_id": "I000004",
+            "actor": "sre_demo",
+            "actor_role": "on_call_engineer",
+            "action": "override",
+            "proposed": {
+              "root_cause": "change"
+            },
+            "note": "похоже на релиз, проверьте",
+            "received_at": "2026-12-02T19:40:23Z",
+            "prediction": {
+              "severity": "P2",
+              "service": "bss",
+              "root_cause": "capacity"
+            },
+            "knowledge": {
+              "version": "1.0",
+              "digest": "8eb83ff5a65b3d3bd1017425789aa25c4b7cdc2364ca4187219e2284a3740c73"
+            },
+            "review": null
+          }
+        ],
+        "patch_target_version": "1.2"
+      },
+      "passed": true,
+      "problems": []
+    },
+    {
+      "case": "review_wrong_role",
+      "why": "Правку утверждает ответственный, а не автор предложения",
+      "target": "main",
+      "request": {
+        "method": "POST",
+        "path": "/review/rv_28d078c5fafd",
+        "payload": {
+          "action": "approve",
+          "actor": "sre_demo",
+          "actor_role": "on_call_engineer"
+        }
+      },
+      "expected": {
+        "http_status": 403,
+        "error": "review_role_forbidden"
+      },
+      "actual": {
+        "http_status": 403,
+        "status": "error",
+        "error": "review_role_forbidden",
+        "summary": "HTTP 403, review_role_forbidden"
+      },
+      "response": {
+        "status": "error",
+        "error": "review_role_forbidden",
+        "message": "роль on_call_engineer не может утверждать; разрешены ['incident_manager']",
+        "request_id": "3c9324c6d59342d1a71def776c6c7e80"
+      },
+      "passed": true,
+      "problems": []
+    },
+    {
+      "case": "review_self_approval",
+      "why": "Даже с ролью ответственного автор не утверждает свою правку",
+      "target": "main",
+      "request": {
+        "method": "POST",
+        "path": "/review/rv_28d078c5fafd",
+        "payload": {
+          "action": "approve",
+          "actor": "sre_demo",
+          "actor_role": "incident_manager"
+        }
+      },
+      "expected": {
+        "http_status": 403,
+        "error": "review_self_approval"
+      },
+      "actual": {
+        "http_status": 403,
+        "status": "error",
+        "error": "review_self_approval",
+        "summary": "HTTP 403, review_self_approval"
+      },
+      "response": {
+        "status": "error",
+        "error": "review_self_approval",
+        "message": "автор предложения не может утвердить его сам: нужен другой ответственный",
+        "request_id": "d07c54a58890472a8e366fbb61f74ac9"
+      },
+      "passed": true,
+      "problems": []
+    },
+    {
+      "case": "review_reason_too_short",
+      "why": "Решение без объяснимой причины не принимается",
+      "target": "main",
+      "request": {
+        "method": "POST",
+        "path": "/review/rv_28d078c5fafd",
+        "payload": {
+          "action": "approve",
+          "actor": "manager_demo",
+          "reason": "ок"
+        }
+      },
+      "expected": {
+        "http_status": 422,
+        "error": "review_reason_required"
+      },
+      "actual": {
+        "http_status": 422,
+        "status": "error",
+        "error": "review_reason_required",
+        "summary": "HTTP 422, review_reason_required"
+      },
+      "response": {
+        "status": "error",
+        "error": "review_reason_required",
+        "message": "причина решения нужна и должна быть не короче 10 символов",
+        "request_id": "4a16b511d7b249e79cc82e8b39537db4"
+      },
+      "passed": true,
+      "problems": []
+    },
+    {
+      "case": "review_approve",
+      "why": "Ответственный утверждает правку; данные и модель не меняются",
+      "target": "main",
+      "request": {
+        "method": "POST",
+        "path": "/review/rv_28d078c5fafd",
+        "payload": {
+          "action": "approve",
+          "actor": "manager_demo",
+          "actor_role": "incident_manager"
+        }
+      },
+      "expected": {
+        "http_status": 200,
+        "status": "ok",
+        "applied_to_dataset": false,
+        "model_updated": false
+      },
+      "actual": {
+        "http_status": 200,
+        "status": "ok",
+        "error": null,
+        "summary": "HTTP 200, status ok"
+      },
+      "response": {
+        "status": "ok",
+        "item": {
+          "event_id": "fb_9a3a3b36d9f0",
+          "item_id": "rv_28d078c5fafd",
+          "state": "approved",
+          "record_version": "2.0",
+          "request_id": "9f12b04903954193b3fec58ffde2798e",
+          "incident_id": "I000004",
+          "actor": "sre_demo",
+          "actor_role": "on_call_engineer",
+          "action": "override",
+          "proposed": {
+            "root_cause": "change"
+          },
+          "note": "похоже на релиз, проверьте",
+          "received_at": "2026-12-02T19:40:23Z",
+          "prediction": {
+            "severity": "P2",
+            "service": "bss",
+            "root_cause": "capacity"
+          },
+          "knowledge": {
+            "version": "1.0",
+            "digest": "8eb83ff5a65b3d3bd1017425789aa25c4b7cdc2364ca4187219e2284a3740c73"
+          },
+          "review": {
+            "review_id": "rw_9a3a3b36d9f0",
+            "action": "approve",
+            "actor": "manager_demo",
+            "actor_role": "incident_manager",
+            "reason": "правило причины подтверждает релиз, метка принята",
+            "received_at": "2026-12-02T19:40:23Z"
+          }
+        },
+        "idempotent": false,
+        "applied_to_dataset": false,
+        "model_updated": false,
+        "next_step": "python src/hitl_check.py patch"
+      },
+      "passed": true,
+      "problems": []
+    },
+    {
+      "case": "review_idempotent",
+      "why": "Повтор того же решения не создаёт второе событие",
+      "target": "main",
+      "request": {
+        "method": "POST",
+        "path": "/review/rv_28d078c5fafd",
+        "payload": {
+          "action": "approve",
+          "actor": "manager_demo"
+        }
+      },
+      "expected": {
+        "http_status": 200,
+        "status": "ok",
+        "idempotent": true
+      },
+      "actual": {
+        "http_status": 200,
+        "status": "ok",
+        "error": null,
+        "summary": "HTTP 200, status ok"
+      },
+      "response": {
+        "status": "ok",
+        "item": {
+          "event_id": "fb_9a3a3b36d9f0",
+          "item_id": "rv_28d078c5fafd",
+          "state": "approved",
+          "record_version": "2.0",
+          "request_id": "9f12b04903954193b3fec58ffde2798e",
+          "incident_id": "I000004",
+          "actor": "sre_demo",
+          "actor_role": "on_call_engineer",
+          "action": "override",
+          "proposed": {
+            "root_cause": "change"
+          },
+          "note": "похоже на релиз, проверьте",
+          "received_at": "2026-12-02T19:40:23Z",
+          "prediction": {
+            "severity": "P2",
+            "service": "bss",
+            "root_cause": "capacity"
+          },
+          "knowledge": {
+            "version": "1.0",
+            "digest": "8eb83ff5a65b3d3bd1017425789aa25c4b7cdc2364ca4187219e2284a3740c73"
+          },
+          "review": {
+            "review_id": "rw_9a3a3b36d9f0",
+            "action": "approve",
+            "actor": "manager_demo",
+            "actor_role": "incident_manager",
+            "reason": "правило причины подтверждает релиз, метка принята",
+            "received_at": "2026-12-02T19:40:23Z"
+          }
+        },
+        "idempotent": true,
+        "applied_to_dataset": false,
+        "model_updated": false,
+        "next_step": "python src/hitl_check.py patch"
+      },
+      "passed": true,
+      "problems": []
+    },
+    {
+      "case": "review_transition_forbidden",
+      "why": "Закрытый элемент не переоткрывается: история решений не переписывается",
+      "target": "main",
+      "request": {
+        "method": "POST",
+        "path": "/review/rv_28d078c5fafd",
+        "payload": {
+          "action": "reject",
+          "actor": "manager_demo2"
+        }
+      },
+      "expected": {
+        "http_status": 409,
+        "error": "review_transition_forbidden"
+      },
+      "actual": {
+        "http_status": 409,
+        "status": "error",
+        "error": "review_transition_forbidden",
+        "summary": "HTTP 409, review_transition_forbidden"
+      },
+      "response": {
+        "status": "error",
+        "error": "review_transition_forbidden",
+        "message": "элемент уже закрыт решением 'approve'",
+        "request_id": "01867f578f274f1ea847238321fce0e7"
+      },
+      "passed": true,
+      "problems": []
+    },
+    {
+      "case": "review_unknown_item",
+      "why": "Неизвестный элемент очереди — явная ошибка, а не пустой ответ",
+      "target": "main",
+      "request": {
+        "method": "GET",
+        "path": "/review/rv_000000000000",
+        "payload": null
+      },
+      "expected": {
+        "http_status": 404,
+        "error": "review_not_found"
+      },
+      "actual": {
+        "http_status": 404,
+        "status": "error",
+        "error": "review_not_found",
+        "summary": "HTTP 404, review_not_found"
+      },
+      "response": {
+        "status": "error",
+        "error": "review_not_found",
+        "message": "элемент rv_000000000000 не найден в журнале",
+        "request_id": "2c9c5a482a5e434eaf6d9bcc30c1958c"
       },
       "passed": true,
       "problems": []

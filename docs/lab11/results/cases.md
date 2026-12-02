@@ -1,11 +1,11 @@
-# Сложные случаи alpha 1.0
+# Сложные случаи alpha (контракт 1.1)
 
 Таблица собрана командой `python src/alpha_api.py examples`: ожидание задано в коде
 (`src/alpha_api.py`, `CASES`), факт — ответ ASGI-приложения на этот запрос. Полный
 машиночитаемый прогон с телами ответов лежит в `results/cases_results.json`,
 примеры запросов и ответов — в `results/api_examples.json`.
 
-Итог прогона: 19 из 19 случаев совпали.
+Итог прогона: 31 из 31 случаев совпали.
 
 | Случай | Вход | Ожидание | Факт | Итог | Основание |
 |---|---|---|---|---|---|
@@ -24,10 +24,22 @@
 | `body_too_large` | <70000 байт, application/json> | HTTP 413, body_too_large | HTTP 413, body_too_large | совпало | Тело больше лимита отклоняется до разбора |
 | `unknown_path` | GET /search | HTTP 404, not_found | HTTP 404, not_found | совпало | Неизвестный путь возвращает 404, а не пустой ответ поиска |
 | `fallback` | {"title": "Не открывается карточка клиента в BSS", "description": "После обновления интеграции BSS с CRM карточка клиента не открывается, операторы не могут оформить зак… | HTTP 200, status="fallback" | HTTP 200, status fallback, похожих 3 | совпало | Файл меток недоступен: top-3 работает, метки пустые, статус fallback |
-| `feedback_override` | {"request_id": "8fcd379ea69a447984ddc5af2b1f5a02", "action": "override", "proposed": {"severity": "P3"}, "note": "проверено вручную"} | HTTP 200 | HTTP 200, status recorded | совпало | Журнал обратной связи: дописывание без текста запроса |
-| `feedback_unknown_id` | {"request_id": "00000000000000000000000000000000", "action": "accept"} | HTTP 404, unknown_request_id | HTTP 404, unknown_request_id | совпало | Журнал обратной связи: дописывание без текста запроса |
-| `feedback_invalid_action` | {"request_id": "8fcd379ea69a447984ddc5af2b1f5a02", "action": "approve"} | HTTP 422, invalid_action | HTTP 422, invalid_action | совпало | Журнал обратной связи: дописывание без текста запроса |
-| `feedback_invalid_label` | {"request_id": "8fcd379ea69a447984ddc5af2b1f5a02", "action": "override", "proposed": {"service": "unknown"}} | HTTP 422, invalid_proposed | HTTP 422, invalid_proposed | совпало | Журнал обратной связи: дописывание без текста запроса |
+| `feedback_override` | {"request_id": "ab9b1cedfc55410a950c02e82021bcc0", "action": "override", "proposed": {"severity": "P3"}, "note": "проверено вручную", "actor": "sre_demo", "actor_role": … | HTTP 200 | HTTP 200, status pending_review | совпало | Обратная связь: правка и эскалация уходят в очередь, остальное пишется как решение инженера |
+| `feedback_override_without_actor` | {"request_id": "ab9b1cedfc55410a950c02e82021bcc0", "action": "override", "proposed": {"severity": "P3"}} | HTTP 422, actor_required | HTTP 422, actor_required | совпало | Обратная связь: правка и эскалация уходят в очередь, остальное пишется как решение инженера |
+| `feedback_override_without_proposed` | {"request_id": "ab9b1cedfc55410a950c02e82021bcc0", "action": "override", "actor": "sre_demo", "actor_role": "on_call_engineer"} | HTTP 422, proposed_required | HTTP 422, proposed_required | совпало | Обратная связь: правка и эскалация уходят в очередь, остальное пишется как решение инженера |
+| `feedback_proposed_on_accept` | {"request_id": "ab9b1cedfc55410a950c02e82021bcc0", "action": "accept", "proposed": {"service": "billing"}, "actor": "sre_demo", "actor_role": "on_call_engineer"} | HTTP 422, proposed_not_allowed | HTTP 422, proposed_not_allowed | совпало | Обратная связь: правка и эскалация уходят в очередь, остальное пишется как решение инженера |
+| `feedback_unknown_id` | {"request_id": "00000000000000000000000000000000", "action": "accept"} | HTTP 404, unknown_request_id | HTTP 404, unknown_request_id | совпало | Обратная связь: правка и эскалация уходят в очередь, остальное пишется как решение инженера |
+| `feedback_invalid_action` | {"request_id": "ab9b1cedfc55410a950c02e82021bcc0", "action": "approve"} | HTTP 422, invalid_action | HTTP 422, invalid_action | совпало | Обратная связь: правка и эскалация уходят в очередь, остальное пишется как решение инженера |
+| `feedback_invalid_label` | {"request_id": "ab9b1cedfc55410a950c02e82021bcc0", "action": "override", "proposed": {"service": "unknown"}, "actor": "sre_demo", "actor_role": "on_call_engineer"} | HTTP 422, invalid_proposed | HTTP 422, invalid_proposed | совпало | Обратная связь: правка и эскалация уходят в очередь, остальное пишется как решение инженера |
+| `feedback_bad_incident_id` | {"request_id": "ab9b1cedfc55410a950c02e82021bcc0", "action": "escalate", "actor": "sre_demo", "actor_role": "on_call_engineer", "incident_id": "42"} | HTTP 422, incident_id_invalid | HTTP 422, incident_id_invalid | совпало | Обратная связь: правка и эскалация уходят в очередь, остальное пишется как решение инженера |
+| `review_queue_pending` | GET /review/queue | HTTP 200, status="ok", state="pending_review" | HTTP 200, status ok | совпало | Очередь показывает элемент, созданный правкой инженера |
+| `review_wrong_role` | {"action": "approve", "actor": "sre_demo", "actor_role": "on_call_engineer"} | HTTP 403, review_role_forbidden | HTTP 403, review_role_forbidden | совпало | Правку утверждает ответственный, а не автор предложения |
+| `review_self_approval` | {"action": "approve", "actor": "sre_demo", "actor_role": "incident_manager"} | HTTP 403, review_self_approval | HTTP 403, review_self_approval | совпало | Даже с ролью ответственного автор не утверждает свою правку |
+| `review_reason_too_short` | {"action": "approve", "actor": "manager_demo", "reason": "ок"} | HTTP 422, review_reason_required | HTTP 422, review_reason_required | совпало | Решение без объяснимой причины не принимается |
+| `review_approve` | {"action": "approve", "actor": "manager_demo", "actor_role": "incident_manager"} | HTTP 200, status="ok", applied_to_dataset=false, model_updated=false | HTTP 200, status ok | совпало | Ответственный утверждает правку; данные и модель не меняются |
+| `review_idempotent` | {"action": "approve", "actor": "manager_demo"} | HTTP 200, status="ok", idempotent=true | HTTP 200, status ok | совпало | Повтор того же решения не создаёт второе событие |
+| `review_transition_forbidden` | {"action": "reject", "actor": "manager_demo2"} | HTTP 409, review_transition_forbidden | HTTP 409, review_transition_forbidden | совпало | Закрытый элемент не переоткрывается: история решений не переписывается |
+| `review_unknown_item` | GET /review/rv_000000000000 | HTTP 404, review_not_found | HTTP 404, review_not_found | совпало | Неизвестный элемент очереди — явная ошибка, а не пустой ответ |
 
 Fallback проверяется на отдельном экземпляре сервиса без файла меток: рабочий
 артефакт при этом не трогается. Обратная связь идёт после обычного запроса: сервер

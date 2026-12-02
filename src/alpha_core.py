@@ -41,7 +41,14 @@ import pandas as pd
 from sklearn.linear_model import LogisticRegression
 
 from incident_taxonomy import IMPACT_SEVERITY, ROOT_CAUSES, SCENARIOS, SERVICES, SEVERITIES
+from knowledge_layer import (
+    CONTRACT_VERSION,
+    DEFAULT_KNOWLEDGE_PATH,
+    KnowledgeError,
+    KnowledgeLayer,
+)
 from prepare_features import fit_vectorizer, vocabulary_hash
+from review_store import ReviewError, ReviewStore, validate_incident_id
 from text_utils import normalise
 
 ALPHA_VERSION = "1.0"
@@ -79,8 +86,9 @@ CARD_COLUMNS = (
     "synthetic",
 )
 CATALOGUE_POLICY = "demo_allowed_only"
-DECISIONS = ("accept", "override", "reject")
+DECISIONS = ("accept", "override", "reject", "escalate")
 MAX_NOTE_CHARS = 500
+REVIEW_EVENTS_FILE = "review_events.jsonl"
 
 DISCLAIMER = (
     "score — косинусное сходство TF-IDF, а не вероятность правильной метки и не "
@@ -181,6 +189,9 @@ def load_config(path: str | Path = "config/alpha.json") -> dict[str, Any]:
         raw = config_path.read_bytes()
     except OSError as error:
         raise AlphaError("config_invalid", f"нет файла конфигурации {config_path}", 500) from error
+    # Отпечаток не должен зависеть от перевода строк: на Windows файл читается с
+    # CRLF, в репозитории лежит с LF, и один и тот же конфиг давал разные хеши.
+    raw = raw.replace(b"\r\n", b"\n")
     try:
         config = json.loads(raw.decode("utf-8"))
     except (UnicodeDecodeError, json.JSONDecodeError) as error:
@@ -325,8 +336,13 @@ def match_impact(text: str, table: Sequence[tuple[str, str]]) -> str | None:
 # --- сборка артефакта -----------------------------------------------------
 
 
-def select_catalogue(train: pd.DataFrame) -> pd.DataFrame:
-    """Карточки, которые разрешено показывать: права и синтетика проверяются здесь."""
+def select_catalogue(train: pd.DataFrame, knowledge: KnowledgeLayer | None = None) -> pd.DataFrame:
+    """Карточки, которые разрешено показывать: права и синтетика проверяются здесь.
+
+    Если передан слой знаний, каждая карточка дополнительно проходит его правила
+    допуска (`K-ADM-3`, `K-ADM-4` и повторная проверка прав). Так сборка и запрос
+    пользуются одним источником правил, а не двумя похожими условиями.
+    """
     missing = [column for column in CARD_COLUMNS if column not in train.columns]
     if missing:
         raise AlphaError("dataset_invalid", f"в train нет колонок: {missing}", 500)
@@ -347,6 +363,30 @@ def select_catalogue(train: pd.DataFrame) -> pd.DataFrame:
     duplicates = catalogue["incident_id"].astype(str).duplicated()
     if duplicates.any():
         raise AlphaError("dataset_invalid", "в каталоге повторяются incident_id", 500)
+
+    if knowledge is not None:
+        keep = []
+        for record in catalogue.to_dict("records"):
+            verdict = knowledge.admissible(
+                {
+                    "service": str(record["service"]),
+                    "root_cause": str(record["root_cause"]),
+                    "severity": str(record["severity"]),
+                    "description": str(record["description"]),
+                    "rights_status": str(record["rights_status"]),
+                    "synthetic": str(record["synthetic"]).strip().lower() in {"true", "1"},
+                }
+            )
+            keep.append(verdict["admitted"])
+        rejected = len(keep) - sum(keep)
+        if rejected:
+            catalogue = catalogue[keep]
+        if catalogue.empty:
+            raise AlphaError(
+                "catalogue_empty",
+                f"ни одна карточка не прошла правила знаний (отсечено {rejected} из {len(keep)})",
+                500,
+            )
     return catalogue.sort_values("incident_id").reset_index(drop=True)
 
 
@@ -394,6 +434,7 @@ def build_artefacts(
     config: Mapping[str, Any],
     *,
     manifest_path: Path | None = None,
+    knowledge: KnowledgeLayer | None = None,
 ) -> dict[str, Any]:
     """Обучает модель на train и сохраняет два файла: индекс и метки.
 
@@ -401,7 +442,7 @@ def build_artefacts(
     `fallback` (есть top-3, нет меток), а без индекса — `503`. Это объявленные
     пути отказа из ЛР 10, и их можно проверить, не ломая рабочий артефакт.
     """
-    catalogue = select_catalogue(train)
+    catalogue = select_catalogue(train, knowledge)
     vectorizer = fit_vectorizer(catalogue)
     matrix = vectorizer.transform(catalogue["description"].astype(str))
     manifest_block = check_manifest(vectorizer, manifest_path)
@@ -409,7 +450,16 @@ def build_artefacts(
     table = impact_table()
 
     cards = catalogue[
-        ["incident_id", "service", "root_cause", "severity", "created_at", "description"]
+        [
+            "incident_id",
+            "service",
+            "root_cause",
+            "severity",
+            "created_at",
+            "description",
+            "rights_status",
+            "synthetic",
+        ]
     ].to_dict("records")
     for card in cards:
         card["incident_id"] = str(card["incident_id"])
@@ -418,6 +468,8 @@ def build_artefacts(
         card["severity"] = str(card["severity"])
         card["created_at"] = str(card["created_at"])
         card["description"] = str(card["description"])
+        card["rights_status"] = str(card["rights_status"])
+        card["synthetic"] = str(card["synthetic"]).strip().lower() in {"true", "1"}
 
     built_at = utc_now()
     versions = dict(MODEL_VERSIONS)
@@ -488,6 +540,9 @@ def build_artefacts(
             },
         },
         "limits": dict(config["limits"]),
+        "knowledge": (
+            {"version": knowledge.version, "digest": knowledge.digest} if knowledge is not None else None
+        ),
         "secrets": "секретов нет: внешних сервисов и ключей модуль не использует",
     }
     report_path = path_of(config, "build_report")
@@ -511,7 +566,8 @@ def build_from_config(config: Mapping[str, Any]) -> dict[str, Any]:
     except (pd.errors.EmptyDataError, pd.errors.ParserError) as error:
         raise AlphaError("dataset_invalid", f"файл {train_path} пуст или битый: {error}", 500) from error
     manifest = path_of(config, "manifest")
-    return build_artefacts(train, config, manifest_path=manifest)
+    knowledge = load_knowledge(None, config)
+    return build_artefacts(train, config, manifest_path=manifest, knowledge=knowledge)
 
 
 # --- голосование и поиск --------------------------------------------------
@@ -561,22 +617,78 @@ def vote_service(
     }
 
 
+def vote_breakdown(scores: Sequence[float], cards: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
+    """Раскладка голосов по услугам: метка объясняется теми карточками, что видны."""
+    totals: dict[str, float] = {}
+    for score, card in zip(scores, cards):
+        if not np.isfinite(score) or score <= 0:
+            continue
+        label = str(card["service"])
+        totals[label] = totals.get(label, 0.0) + float(score)
+    total = sum(totals.values())
+    if total <= 0:
+        return []
+    ordered = sorted(totals.items(), key=lambda pair: (-pair[1], pair[0]))
+    return [
+        {"service": label, "weight": round(weight, 6), "support": round(weight / total, 6)}
+        for label, weight in ordered
+    ]
+
+
+def card_source(card: Mapping[str, Any], admitted_by: Sequence[str]) -> dict[str, Any]:
+    """Происхождение карточки: на каком основании она показана.
+
+    Начиная с ЛР 12 индекс обязан хранить права и синтетику: без этих полей
+    карточку нельзя проверить на запросе, поэтому сервис такой артефакт не
+    загружает.
+    """
+    return {
+        "dataset": "catalogue:train",
+        "split": "train",
+        "rights_status": card["rights_status"],
+        "synthetic": (
+            card["synthetic"]
+            if isinstance(card["synthetic"], bool)
+            else str(card["synthetic"]).lower() in {"true", "1"}
+        ),
+        "admitted_by": sorted(set(str(rule) for rule in admitted_by)),
+        "checked_at": "request",
+    }
+
+
 # --- журнал обратной связи ------------------------------------------------
 
 
 class FeedbackLog:
-    """Дописывающий журнал решений инженера и памятка последних запросов.
+    """Памятка последних ответов и журнал решений инженера.
 
     Памятка живёт в памяти процесса: после перезапуска `request_id` неизвестен,
     и обратная связь по нему не принимается. Это ограничение, а не баг: хранить
     текст запроса в журнале нельзя, а без него нечего сопоставлять.
+
+    Журнал, наоборот, лежит на диске и переживает перезапуск. Состояние элемента
+    очереди сводится из двух дописывающих файлов (`feedback.jsonl` и
+    `review_events.jsonl`), поэтому решение ответственного не теряется.
     """
 
-    def __init__(self, path: str | Path, memo_size: int = 1000):
+    def __init__(
+        self,
+        path: str | Path,
+        memo_size: int = 1000,
+        *,
+        knowledge: KnowledgeLayer,
+    ):
         self.path = Path(path)
         self.memo_size = int(memo_size)
         if self.memo_size < 1:
             raise AlphaError("config_invalid", "feedback.memo_size должен быть положительным", 500)
+        self.knowledge = knowledge
+        self.store = ReviewStore(
+            self.path,
+            self.path.parent / REVIEW_EVENTS_FILE,
+            policy=knowledge.review_policy(),
+            parent_version=knowledge.built_for.get("dataset_version"),
+        )
         self._recent: "OrderedDict[str, dict[str, Any]]" = OrderedDict()
         self._lock = threading.Lock()
 
@@ -618,31 +730,57 @@ class FeedbackLog:
         if action not in DECISIONS:
             raise AlphaError("invalid_action", f"action должна быть одной из {list(DECISIONS)}", 422)
         proposed = payload.get("proposed")
-        if proposed is not None:
+        if action == "override":
+            if proposed is None:
+                raise AlphaError(
+                    "proposed_required",
+                    "для правки нужен proposed: без новых меток правка ничем не отличается от эскалации",
+                    422,
+                )
             proposed = _validate_proposed(proposed)
+        elif proposed is not None:
+            raise AlphaError(
+                "proposed_not_allowed",
+                f"proposed допустим только для override, а не для {action}: иначе правка обошла бы рассмотрение",
+                422,
+            )
         note = payload.get("note")
         if note is not None:
             if not isinstance(note, str):
                 raise AlphaError("note_must_be_string", "note должен быть строкой", 422)
             if len(note) > MAX_NOTE_CHARS:
                 raise AlphaError("note_too_long", f"note длиннее {MAX_NOTE_CHARS} символов", 422)
-
-        record = {
-            "request_id": request_id,
-            "received_at": utc_now(),
-            "request_hash": remembered["request_hash"],
-            "prediction": remembered["prediction"],
-            "decision": {"action": action, "proposed": proposed, "note": note},
-            "model_versions": remembered["model_versions"],
-            "latency_ms": remembered["latency_ms"],
-        }
+            if find_secret_like(note):
+                raise AlphaError(
+                    "note_looks_like_secret",
+                    "в note найдено похожее на секрет значение: опишите симптом без ключей и паролей",
+                    422,
+                )
         try:
-            self.path.parent.mkdir(parents=True, exist_ok=True)
-            with self.path.open("a", encoding="utf-8") as handle:
-                handle.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
-        except OSError as error:
-            raise AlphaError("feedback_unavailable", f"журнал недоступен для записи: {error}", 503)
-        return record
+            incident_id = validate_incident_id(payload.get("incident_id"))
+            event = self.store.record_feedback(
+                {
+                    "request_id": request_id,
+                    "incident_id": incident_id,
+                    "action": action,
+                    "proposed": proposed,
+                    "note": note,
+                    "actor": payload.get("actor"),
+                    "actor_role": payload.get("actor_role"),
+                    "request_hash": remembered["request_hash"],
+                    "prediction": remembered["prediction"],
+                    "model_versions": remembered["model_versions"],
+                    "knowledge_version": self.knowledge.version,
+                    "knowledge": {
+                        "version": self.knowledge.version,
+                        "digest": self.knowledge.digest,
+                    },
+                    "latency_ms": remembered["latency_ms"],
+                }
+            )
+        except ReviewError as error:
+            raise AlphaError(error.code, error.message, error.http_status) from error
+        return event
 
 
 def _label_of(block: Any) -> str | None:
@@ -669,9 +807,20 @@ def _validate_proposed(proposed: Any) -> dict[str, str]:
 # --- сервис ---------------------------------------------------------------
 
 
+def load_knowledge(path: str | Path | None, config: Mapping[str, Any]) -> KnowledgeLayer:
+    """Загружает файл знаний и переводит его ошибки в коды контракта сервиса."""
+    try:
+        return KnowledgeLayer.load(
+            path or DEFAULT_KNOWLEDGE_PATH,
+            expected_alpha=ALPHA_VERSION,
+            expected_dataset=str(config["dataset_version"]),
+        )
+    except KnowledgeError as error:
+        raise AlphaError(error.code, error.message, error.http_status) from error
+
+
 class AlphaService:
     """Загруженный артефакт и правило ответа. Один экземпляр на процесс."""
-
     def __init__(
         self,
         config: Mapping[str, Any],
@@ -680,6 +829,8 @@ class AlphaService:
         feedback: FeedbackLog,
         *,
         manifest_check: Mapping[str, Any] | None = None,
+        knowledge: KnowledgeLayer | None = None,
+        index_sha256: str | None = None,
     ):
         self.config = config
         self.index = index
@@ -691,6 +842,8 @@ class AlphaService:
         self._matrix = index["matrix"]
         self._vectorizer = index["vectorizer"]
         self._threshold = float(config["review"]["service_support_threshold"])
+        self.index_sha256 = index_sha256
+        self.knowledge = knowledge or feedback.knowledge
 
     @classmethod
     def from_files(
@@ -699,6 +852,7 @@ class AlphaService:
         *,
         manifest_path: str | Path | None = None,
         ignore_labels: bool = False,
+        knowledge_path: str | Path | None = None,
     ) -> "AlphaService":
         index_path = path_of(config, "index_artefact")
         if not index_path.exists():
@@ -740,9 +894,22 @@ class AlphaService:
         cards = index["cards"]
         if not isinstance(cards, (list, tuple)) or len(cards) != int(matrix.shape[0]):
             raise AlphaError("artefact_corrupt", "число карточек не совпало с числом строк матрицы", 503)
-        required_card = {"incident_id", "service", "root_cause", "severity", "description"}
+        required_card = {
+            "incident_id",
+            "service",
+            "root_cause",
+            "severity",
+            "description",
+            "rights_status",
+            "synthetic",
+        }
         if any(not isinstance(card, Mapping) or not required_card <= set(card) for card in cards):
-            raise AlphaError("artefact_corrupt", "карточка индекса не содержит обязательных полей", 503)
+            raise AlphaError(
+                "artefact_corrupt",
+                "карточка индекса не содержит обязательных полей; артефакт, собранный до ЛР 12, "
+                "нельзя проверить на права и синтетику, пересоберите его",
+                503,
+            )
         if len({str(card["incident_id"]) for card in cards}) != len(cards):
             raise AlphaError("artefact_corrupt", "в индексе повторяются incident_id", 503)
         allowed = {
@@ -805,8 +972,21 @@ class AlphaService:
                         503,
                     )
 
-        feedback = FeedbackLog(path_of(config, "feedback_log"), config["feedback"]["memo_size"])
-        return cls(config, index, labels, feedback, manifest_check=manifest_block)
+        knowledge = load_knowledge(knowledge_path, config)
+        feedback = FeedbackLog(
+            path_of(config, "feedback_log"),
+            config["feedback"]["memo_size"],
+            knowledge=knowledge,
+        )
+        return cls(
+            config,
+            index,
+            labels,
+            feedback,
+            manifest_check=manifest_block,
+            knowledge=knowledge,
+            index_sha256=sha256_file(index_path),
+        )
 
     @property
     def versions(self) -> dict[str, Any]:
@@ -815,21 +995,89 @@ class AlphaService:
     def health(self) -> dict[str, Any]:
         loaded_sha = str(self.config["config_sha256"])
         built_sha = self.index.get("config_sha256")
+        # Здоровье должно оставаться доступным, даже когда журнал испорчен:
+        # иначе оператор видит 500 и не узнаёт, что сломан только журнал.
+        try:
+            review_counts: dict[str, int] | None = self.feedback.store.counts()
+            review_error = None
+        except ReviewError as error:
+            review_counts = None
+            review_error = {"code": error.code, "message": error.message}
+        healthy = self.labels is not None and review_error is None
         return {
-            "status": "ok" if self.labels is not None else "degraded",
+            "status": "ok" if healthy else "degraded",
             "alpha_version": ALPHA_VERSION,
+            "contract_version": CONTRACT_VERSION,
             "config_version": str(self.config["config_version"]),
             "config_sha256": loaded_sha,
             "build_config_sha256": built_sha,
             "config_matches_build": loaded_sha == built_sha,
+            "build_id": self.index.get("build_id"),
             "index": {
                 "cards": int(len(self._cards)),
                 "vocabulary_size": int(len(self._vectorizer.vocabulary_)),
                 "built_at": self.index.get("built_at"),
+                "sha256": self.index_sha256,
             },
             "labels": {"available": self.labels is not None},
             "manifest": dict(self.manifest_check),
+            "knowledge": self.knowledge.summary(),
+            "review": {
+                "counts": review_counts,
+                "error": review_error,
+                "roles": {
+                    "submitters": self.knowledge.submitters,
+                    "approvers": self.knowledge.approvers,
+                },
+            },
             "model_versions": self.versions,
+        }
+
+    # --- очередь рассмотрения --------------------------------------------
+
+    def review_queue(self, limit: int = 50) -> dict[str, Any]:
+        """Очередь того, что ждёт решения ответственного."""
+        if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 500:
+            raise AlphaError("invalid_limit", "limit: нужно целое число от 1 до 500", 422)
+        try:
+            items = self.feedback.store.items(state="pending_review", limit=limit)
+        except ReviewError as error:
+            raise AlphaError(error.code, error.message, error.http_status) from error
+        return {
+            "status": "ok",
+            "state": "pending_review",
+            "count": len(items),
+            "items": items,
+            "patch_target_version": self.knowledge.patch_target_version,
+        }
+
+    def review_item(self, item_id: str) -> dict[str, Any]:
+        """Один элемент очереди с историей решения."""
+        try:
+            item = self.feedback.store.item(item_id)
+        except ReviewError as error:
+            raise AlphaError(error.code, error.message, error.http_status) from error
+        return {"status": "ok", "item": item, "applied_to_dataset": False}
+
+    def review_decision(self, item_id: str, payload: Mapping[str, Any]) -> dict[str, Any]:
+        """Решение ответственного; данные и модель остаются прежними."""
+        try:
+            item, idempotent = self.feedback.store.decide(
+                item_id,
+                action=str(payload["action"]),
+                actor=str(payload["actor"]),
+                actor_role=str(payload["actor_role"]),
+                reason=str(payload["reason"]),
+            )
+        except ReviewError as error:
+            raise AlphaError(error.code, error.message, error.http_status) from error
+        return {
+            "status": "ok",
+            "item": item,
+            "idempotent": idempotent,
+            "applied_to_dataset": False,
+            "model_updated": False,
+            "next_step": "python src/hitl_check.py patch",
         }
 
     def predict(self, request: Mapping[str, Any]) -> tuple[int, dict[str, Any]]:
@@ -892,6 +1140,7 @@ class AlphaService:
             passthrough[key] = value
         base = {
             "request_id": request_id,
+            "contract_version": CONTRACT_VERSION,
             "input": {
                 "char_len": char_len,
                 "token_count": token_count,
@@ -905,40 +1154,69 @@ class AlphaService:
         }
 
         if row.nnz == 0:
-            response = {
-                **base,
-                "status": "no_matches",
-                "severity": None,
-                "service": None,
-                "root_cause": None,
-                "similar_incidents": [],
-                "review_reasons": ["no_matches"],
-                "degraded": [],
-                "latency_ms": elapsed(),
-            }
-            self.feedback.remember(response, request_hash)
-            return 200, response
+            return self._finalise(
+                base,
+                status="no_matches",
+                severity=None,
+                service=None,
+                root_cause=None,
+                similar=[],
+                reasons=["no_matches"],
+                degraded=[],
+                checked=0,
+                filtered=0,
+                request_hash=request_hash,
+                elapsed=elapsed(),
+            )
 
         scores = np.asarray((row @ self._matrix.T).toarray()).ravel()
         order = top_matches(scores, self._cards, int(self.config["limits"]["top_k"]))
         if not order:
-            response = {
-                **base,
-                "status": "no_matches",
-                "severity": None,
-                "service": None,
-                "root_cause": None,
-                "similar_incidents": [],
-                "review_reasons": ["no_matches"],
-                "degraded": [],
-                "latency_ms": elapsed(),
-            }
-            self.feedback.remember(response, request_hash)
-            return 200, response
+            return self._finalise(
+                base,
+                status="no_matches",
+                severity=None,
+                service=None,
+                root_cause=None,
+                similar=[],
+                reasons=["no_matches"],
+                degraded=[],
+                checked=0,
+                filtered=0,
+                request_hash=request_hash,
+                elapsed=elapsed(),
+            )
+
+        # Допуск проверяется на каждом запросе, а не только при сборке: карточка
+        # без подтверждённых прав не должна попасть в ответ, даже если пришла из
+        # подменённого индекса. Отсечение видно в ответе счётчиком и правилом.
+        kept: list[tuple[int, dict[str, Any]]] = []
+        filtered = 0
+        for index in order:
+            verdict = self.knowledge.admissible(self._cards[index])
+            if verdict["admitted"]:
+                kept.append((index, verdict))
+            else:
+                filtered += 1
+        if not kept:
+            return self._finalise(
+                base,
+                status="no_matches",
+                severity=None,
+                service=None,
+                root_cause=None,
+                similar=[],
+                reasons=["no_matches", "catalogue_filtered"],
+                degraded=[],
+                checked=len(order),
+                filtered=filtered,
+                request_hash=request_hash,
+                elapsed=elapsed(),
+            )
 
         max_excerpt = int(self.config["limits"]["max_excerpt_chars"])
         similar = []
-        for index in order:
+        for index, verdict in kept:
             card = self._cards[index]
             similar.append(
                 {
@@ -949,50 +1227,140 @@ class AlphaService:
                     "severity": str(card["severity"]),
                     "created_at": str(card.get("created_at", "")),
                     "excerpt": str(card["description"])[:max_excerpt],
+                    "source": card_source(card, verdict["passed"]),
                 }
             )
+        checked = len(order)
 
         if self.labels is None:
-            response = {
-                **base,
-                "status": "fallback",
-                "severity": None,
-                "service": None,
-                "root_cause": None,
-                "similar_incidents": similar,
-                "review_reasons": ["labels_unavailable"],
-                "degraded": ["labels_unavailable"],
-                "latency_ms": elapsed(),
-            }
-            self.feedback.remember(response, request_hash)
-            return 200, response
+            return self._finalise(
+                base,
+                status="fallback",
+                severity=None,
+                service=None,
+                root_cause=None,
+                similar=similar,
+                reasons=["labels_unavailable"],
+                degraded=["labels_unavailable"],
+                checked=checked,
+                filtered=filtered,
+                request_hash=request_hash,
+                elapsed=elapsed(),
+            )
 
         reasons: list[str] = []
+        if filtered:
+            reasons.append("catalogue_filtered")
         severity = self._severity(text, row)
         if severity is not None:
             if severity["basis"] == "classifier":
                 reasons.append("severity_from_classifier")
-        service = vote_service(
-            [float(scores[index]) for index in order],
-            [self._cards[index] for index in order],
-            self._threshold,
-        )
-        if service is not None and service["requires_review"]:
-            reasons.append("service_split_vote")
+        service_scores = [float(scores[index]) for index, _ in kept]
+        service_cards = [self._cards[index] for index, _ in kept]
+        service = vote_service(service_scores, service_cards, self._threshold)
+        if service is not None:
+            service["votes"] = vote_breakdown(service_scores, service_cards)
+            service["authority"] = "vote_top3"
+            service["source"] = "vote_top3"
+            service["shown_cards"] = [str(card["incident_id"]) for card in service_cards]
+            if service["requires_review"]:
+                reasons.append("service_split_vote")
         cause = self._cause(row)
         if cause is not None:
-            reasons.append("root_cause_always_review")
+            reasons.append("root_cause_advisory")
 
+        return self._finalise(
+            base,
+            status="ok",
+            severity=severity,
+            service=service,
+            root_cause=cause,
+            similar=similar,
+            reasons=reasons,
+            degraded=[],
+            checked=checked,
+            filtered=filtered,
+            request_hash=request_hash,
+            elapsed=elapsed(),
+        )
+
+    def _knowledge_block(self, *, checked: int, filtered: int) -> dict[str, Any]:
+        """Что ответ знает о себе: версия знаний, правила допуска и полномочия меток."""
+        return {
+            "version": self.knowledge.version,
+            "contract_version": self.knowledge.contract_version,
+            "digest": self.knowledge.digest,
+            "admissibility": {
+                "policy": CATALOGUE_POLICY,
+                "rules": self.knowledge.rule_ids,
+                "checked": int(checked),
+                "filtered": int(filtered),
+            },
+            "authority": {
+                label: self.knowledge.authority_for(label)
+                for label in ("severity", "service", "root_cause")
+            },
+        }
+
+    def _finalise(
+        self,
+        base: Mapping[str, Any],
+        *,
+        status: str,
+        severity: Mapping[str, Any] | None,
+        service: Mapping[str, Any] | None,
+        root_cause: Mapping[str, Any] | None,
+        similar: Sequence[Mapping[str, Any]],
+        reasons: Sequence[str],
+        degraded: Sequence[str],
+        checked: int,
+        filtered: int,
+        request_hash: str,
+        elapsed: float,
+    ) -> tuple[int, dict[str, Any]]:
+        """Собирает ответ и решает, уходит ли он в маршрут или удерживается."""
+        holds = self.knowledge.hold_reasons(status, reasons)
+        ownership = self.knowledge.ownership_for(_label_of(service))
+        held = bool(holds)
+        # Пока маршрут удержан, группа не назначается: ответ ещё не решено, кому
+        # он принадлежит. Назначать группу по метке, которой система не доверяет,
+        # значит выдать сомнение за решение.
+        group = None if held else ownership["group"]
+        if held:
+            assignee = str(holds[0]["role"])
+            escalation = str(holds[0]["role"])
+            sla = min(int(rule["sla_minutes"]) for rule in holds)
+            basis = "held"
+        else:
+            assignee = str(ownership["assignee_role"])
+            escalation = str(ownership["escalation_role"])
+            sla = ownership["sla_minutes"]
+            basis = str(ownership["basis"])
         response = {
             **base,
-            "status": "ok",
+            "status": status,
+            "knowledge": self._knowledge_block(checked=checked, filtered=filtered),
             "severity": severity,
             "service": service,
-            "root_cause": cause,
-            "similar_incidents": similar,
-            "review_reasons": reasons,
-            "degraded": [],
-            "latency_ms": elapsed(),
+            "root_cause": root_cause,
+            "similar_incidents": list(similar),
+            "routing": {
+                "group": group,
+                "assignee_role": assignee,
+                "escalation_role": escalation,
+                "sla_minutes": sla,
+                "released": not held,
+                "basis": basis,
+                "hold_reasons": holds,
+            },
+            "review": {
+                "priority": "blocking" if held else "normal",
+                "reasons": list(reasons),
+                **self.knowledge.review_block(),
+            },
+            "review_reasons": list(reasons),
+            "degraded": list(degraded),
+            "latency_ms": elapsed,
         }
         self.feedback.remember(response, request_hash)
         return 200, response
@@ -1003,6 +1371,7 @@ class AlphaService:
             return {
                 "label": rule,
                 "basis": "impact_phrase",
+                "authority": "rule_confirm",
                 "confidence": None,
                 "requires_review": False,
             }
@@ -1012,6 +1381,7 @@ class AlphaService:
         return {
             "label": label,
             "basis": "classifier",
+            "authority": "rule_confirm",
             "confidence": confidence,
             "requires_review": True,
         }
@@ -1020,7 +1390,13 @@ class AlphaService:
         label, confidence = self._predict(self.labels["cause_model"], row)
         if label is None:
             return None
-        return {"label": label, "confidence": confidence, "requires_review": True}
+        return {
+            "label": label,
+            "source": "classifier",
+            "authority": "advisory",
+            "confidence": confidence,
+            "requires_review": True,
+        }
 
     @staticmethod
     def _predict(model, row) -> tuple[str | None, float | None]:
